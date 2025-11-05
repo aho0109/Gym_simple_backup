@@ -1,0 +1,307 @@
+-- ============================================
+-- 運動中心資料庫建表語句
+-- MySQL 8.0.33 (我建立時的版本)
+-- Charset : utf8mb4 (支援 Emoji 和完整 Unicode)
+-- Collation: utf8mb4_0900_ai_ci (MySQL 8+ 的預設 collation，基於 Unicode 9.0)
+-- ============================================
+
+CREATE DATABASE IF NOT EXISTS SportsCenterDB
+    DEFAULT CHARACTER SET utf8mb4
+    DEFAULT COLLATE utf8mb4_0900_ai_ci;
+
+USE SportsCenterDB;
+
+
+-- ============================================
+-- 1. 會員表
+-- ============================================
+CREATE TABLE member (
+                        id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '會員ID',
+                        name VARCHAR(50) NOT NULL COMMENT '會員姓名',
+                        phone VARCHAR(20) NOT NULL COMMENT '手機號碼',
+                        email VARCHAR(100) NOT NULL COMMENT '電子信箱',
+                        password VARCHAR(255) COMMENT '密碼（加密後）', -- TODO: 使用 OAuth2 登入，密碼欄位可為空
+                        role ENUM('ROLE_USER', 'ROLE_ADMIN') NOT NULL DEFAULT 'ROLE_USER' COMMENT '角色：一般用戶/管理員',
+                        created_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '建立時間',
+                        updated_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新時間',
+
+                        -- 唯一性約束
+                        UNIQUE KEY uk_email (email),
+                        UNIQUE KEY uk_phone (phone),
+
+                        -- 索引
+                        INDEX idx_name (name),
+                        INDEX idx_created_time (created_time)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='會員表';
+
+
+-- ============================================
+-- 2. OAuth 綁定表
+-- ============================================
+CREATE TABLE user_oauth_binding (
+                                    id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '綁定ID',
+                                    member_id BIGINT NOT NULL COMMENT '會員ID',
+                                    platform_user_id VARCHAR(255) NOT NULL COMMENT '中央平台的用戶ID',
+                                    platform_email VARCHAR(100) COMMENT '中央平台的電子信箱',
+                                    bind_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '綁定時間',
+                                    access_token TEXT COMMENT '存取權杖，為 JWT（含 exp）',
+                                    refresh_token TEXT COMMENT '更新權杖，為 opaque（隨機字串）',
+                                    refresh＿token_expire_time DATETIME COMMENT '更新權杖過期時間',
+
+                                    -- 外鍵約束
+                                    FOREIGN KEY (member_id) REFERENCES member(id) ON DELETE CASCADE,
+
+                                    -- 唯一性約束（一個會員只能綁定一個中央平台帳號）
+                                    UNIQUE KEY uk_member (member_id),
+                                    UNIQUE KEY uk_platform_user (platform_user_id),
+
+                                    -- 索引
+                                    INDEX idx_platform_email (platform_email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='OAuth 社交登入綁定表';
+
+
+-- ============================================
+-- 3. 點數帳戶表
+-- ============================================
+CREATE TABLE point_account (
+                               id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '點數帳戶ID',
+                               member_id BIGINT NOT NULL COMMENT '會員ID',
+                               balance DECIMAL(10,1) NOT NULL DEFAULT 0.0 COMMENT '點數餘額（保留小數點一位，1點=1元）',
+                               updated_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新時間',
+
+                                -- 外鍵約束
+                               FOREIGN KEY (member_id) REFERENCES member(id) ON DELETE CASCADE,
+
+                                -- 唯一性約束（一個會員只能有一個點數帳戶）
+                               UNIQUE KEY uk_member (member_id),
+
+                                -- 餘額不可為負數
+                               CHECK (balance >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='點數帳戶表';
+
+
+-- ============================================
+-- 4. 回饋比率設定表
+-- ============================================
+CREATE TABLE reward_rate (
+                             id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '回饋比率ID',
+                             facility ENUM('gym', 'swim') NOT NULL COMMENT '場域類型',
+                             type ENUM('time_based', 'ticket_based') NOT NULL COMMENT '回饋類型：time_based=計時回饋、ticket_based=票券回饋',
+                             title VARCHAR(100) NOT NULL COMMENT '回饋名稱，例如：健身房計時回饋、健身房券單月回饋',
+                             rule VARCHAR(100) NOT NULL COMMENT '回饋規則說明，例如：一分鐘0.2點、一元0.2點',
+                             value DECIMAL(10,1) NOT NULL COMMENT '回饋比例值，例如：0.2、0.4',
+                             created_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '建立時間',
+                             updated_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新時間',
+
+                             -- 索引
+                             INDEX idx_title (title)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='回饋比率設定表';
+
+
+-- ============================================
+-- 5. 票券方案表
+-- ============================================
+CREATE TABLE ticket_plan (
+                             id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '票券方案ID',
+                             facility ENUM('gym', 'swim') NOT NULL COMMENT '場域類型',
+                             title VARCHAR(100) NOT NULL COMMENT '方案名稱，例如：一般單月、一般三月、一般一年、暑期特惠',
+                             period INT NOT NULL COMMENT '有效天數，例如：31、91、366、61（購買當下即生效）',
+                             price INT NOT NULL COMMENT '票券價格',
+                             reward_rate_id BIGINT NOT NULL COMMENT '關聯的回饋比率ID',
+                             status ENUM('active', 'inactive') NOT NULL DEFAULT 'active' COMMENT '狀態：active=上架中、inactive=下架中',
+                             created_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '建立時間',
+                             updated_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新時間',
+
+                             -- 外鍵約束
+                             FOREIGN KEY (reward_rate_id) REFERENCES reward_rate(id),
+
+                             -- 索引
+                             INDEX idx_type_status (facility, status),
+                             INDEX idx_price (price)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='票券方案表';
+
+
+-- ============================================
+-- 6. 訂單表
+-- ============================================
+CREATE TABLE ticket_order (
+                         id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '訂單ID',
+                         member_id BIGINT NOT NULL COMMENT '會員ID',
+                         ticket_plan_id BIGINT NOT NULL COMMENT '票券方案ID',
+
+                         origin_price INT NOT NULL COMMENT '原價，複製自 ticket_plan.price',
+                         reward_rate_id BIGINT NOT NULL COMMENT '關聯的回饋比率ID，複製自 ticket_plan.reward_rate_id', -- 可能改成 original_reward_rate_id 更清楚
+
+                         point_redeemed INT NOT NULL DEFAULT 0 COMMENT '折抵的點數（取整數部分使用，剩餘小數點留在 balance）',
+                         final_amount INT NOT NULL COMMENT '實際支付金額 = original_price - point_redeemed',
+
+                         point_reward DECIMAL(10,1) NOT NULL DEFAULT 0.0 COMMENT '購買回饋點數 = original_price * reward_rate.value',
+                         status ENUM('pending', 'paid', 'cancelled', 'refunded') NOT NULL DEFAULT 'pending' COMMENT '訂單狀態',
+                         created_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '建立時間',
+                         updated_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新時間',
+
+                         -- 外鍵約束
+                         FOREIGN KEY (member_id) REFERENCES member(id),
+                         FOREIGN KEY (ticket_plan_id) REFERENCES ticket_plan(id),
+                         FOREIGN KEY (reward_rate_id) REFERENCES reward_rate(id),
+
+                         -- 索引
+                         INDEX idx_member_status (member_id, status),
+                         INDEX idx_created_time (created_time),
+                         INDEX idx_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='訂單表';
+
+
+-- ============================================
+-- 7. 支付表
+-- ============================================
+CREATE TABLE payment (
+                         id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '支付ID',
+                         ticket_order_id BIGINT NOT NULL COMMENT '訂單ID',
+                         method ENUM('ecpay_credit', 'ecpay_atm', 'ecpay_cvs', 'point_only') NOT NULL COMMENT '支付方式：綠界信用卡/ATM/超商代碼/純點數折抵',
+                         amount INT NOT NULL COMMENT '支付金額，複製自 ticket_order.final_amount',
+                         merchant_trade_no VARCHAR(50) COMMENT '特店交易編號（綠界）',
+                         trade_no VARCHAR(50) COMMENT '綠界交易編號',
+                         payment_time DATETIME COMMENT '實際付款時間（綠界回傳）',
+                         status ENUM('pending', 'success', 'failed', 'refunded') NOT NULL DEFAULT 'pending' COMMENT '支付狀態',
+                         error_message TEXT COMMENT '錯誤訊息（失敗時記錄）',
+                         created_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '建立時間',
+                         updated_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新時間',
+
+                         -- 外鍵約束
+                         FOREIGN KEY (ticket_order_id) REFERENCES ticket_order(id),
+
+                         -- 索引
+                         INDEX idx_ticket_order (ticket_order_id),
+                         INDEX idx_merchant_trade_no (merchant_trade_no),
+                         INDEX idx_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='支付記錄表';
+
+
+-- ============================================
+-- 8. 已購票券表
+-- ============================================
+CREATE TABLE purchased_ticket (
+                                  id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '票券ID',
+                                  ticket_order_id BIGINT NOT NULL COMMENT '訂單ID',
+                                  member_id BIGINT NOT NULL COMMENT '會員ID',
+                                  ticket_plan_id BIGINT NOT NULL COMMENT '票券方案ID',
+                                  payment_time DATETIME NOT NULL COMMENT '購買時間（付款成功時間），複製自 payment.payment_time',
+                                  start_date DATE NOT NULL COMMENT '生效日期（購買當下即生效）',
+                                  expire_date DATE NOT NULL COMMENT '到期日期 = start_date + ticket_plan.period',
+                                  status ENUM('inactive', 'active', 'expired', 'cancelled') NOT NULL DEFAULT 'active' COMMENT '票券狀態（購買後即為active）',
+
+                                  -- 外鍵約束
+                                  FOREIGN KEY (ticket_order_id) REFERENCES ticket_order(id),
+                                  FOREIGN KEY (member_id) REFERENCES member(id),
+                                  FOREIGN KEY (ticket_plan_id) REFERENCES ticket_plan(id),
+
+                                  -- 索引
+                                  INDEX idx_member_status (member_id, status),
+                                  INDEX idx_expire_date (expire_date),
+                                  INDEX idx_ticket_order (ticket_order_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='已購票券表';
+
+
+-- ============================================
+-- 9. 掃描器設備表
+-- ============================================
+CREATE TABLE scanner (
+                         id VARCHAR(50) PRIMARY KEY COMMENT '掃描器ID，例如：gym_entry_001、swim_exit_002',
+                         name VARCHAR(100) NOT NULL COMMENT '掃描器名稱，例如：健身房入口A、泳池出口B',
+                         facility_type ENUM('gym', 'swim') NOT NULL COMMENT '場域類型',
+                         purpose ENUM('entry', 'exit') NOT NULL COMMENT '用途：entry=入口、exit=出口',
+                         created_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '建立時間',
+
+                         -- 索引
+                         INDEX idx_facility_purpose (facility_type, purpose)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='掃描器設備表（模擬實體機器）';
+
+
+-- ============================================
+-- 10. 入場 QR Code 資訊表
+-- ============================================
+CREATE TABLE entry_qr_info (
+                               id VARCHAR(36) PRIMARY KEY COMMENT 'UUID，作為一次性 QR Code 的 token',
+                               member_id BIGINT NOT NULL COMMENT '會員ID',
+                               issued_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '發行時間',
+                               expire_time DATETIME NOT NULL COMMENT '過期時間（issued_time + 15秒）',
+                               is_used BOOLEAN NOT NULL DEFAULT FALSE COMMENT '是否已使用',
+
+                               -- 外鍵約束
+                               FOREIGN KEY (member_id) REFERENCES member(id),
+
+                               -- 索引
+                               INDEX idx_member (member_id),
+                               INDEX idx_expire_time (expire_time),
+                               INDEX idx_is_used (is_used)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='入場 QR Code 資訊表（僅傳 token 到前端生成 QR Code）';
+
+
+-- ============================================
+-- 11. 入場記錄表
+-- ============================================
+CREATE TABLE entry_log (
+                           id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '入場記錄ID',
+                           member_id BIGINT NOT NULL COMMENT '會員ID',
+                           ticket_id BIGINT NOT NULL COMMENT '使用的票券ID',
+                           facility_type ENUM('gym', 'swim') NOT NULL COMMENT '場域類型',
+                           entry_qr_info_id VARCHAR(36) NOT NULL COMMENT '進場使用的 QR Code ID',
+                           entry_time DATETIME NOT NULL COMMENT '進場時間',
+                           exit_qr_info_id VARCHAR(36) COMMENT '離場使用的 QR Code ID',
+                           exit_time DATETIME COMMENT '離場時間（可能忘記刷離場）',
+                           minutes INT COMMENT '使用分鐘數 = (exit_time - entry_time) / 60',
+                           reward_rate_id BIGINT COMMENT '適用的回饋比率ID',
+                           point_reward DECIMAL(10,1) COMMENT '獲得的點數 = minutes * reward_rate.value',
+                           point_issued BOOLEAN NOT NULL DEFAULT FALSE COMMENT '點數是否已發放（防止重複發放）',
+                           created_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '建立時間',
+                           updated_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新時間',
+
+                           -- 外鍵約束
+                           FOREIGN KEY (member_id) REFERENCES member(id),
+                           FOREIGN KEY (ticket_id) REFERENCES purchased_ticket(id),
+                           FOREIGN KEY (entry_qr_info_id) REFERENCES entry_qr_info(id),
+                           FOREIGN KEY (exit_qr_info_id) REFERENCES entry_qr_info(id),
+                           FOREIGN KEY (reward_rate_id) REFERENCES reward_rate(id),
+
+                           -- 索引
+                           INDEX idx_member_time (member_id, entry_time),
+                           INDEX idx_ticket (ticket_id),
+                           INDEX idx_facility_type (facility_type),
+                           INDEX idx_point_issued (point_issued)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='入場記錄表';
+
+
+-- ============================================
+-- 12. 點數異動記錄表
+-- ============================================
+CREATE TABLE point_log (
+                           id VARCHAR(36) PRIMARY KEY COMMENT 'UUID，同時作為給中央平台的 reference_id（冪等鍵）',
+                           point_account_id BIGINT NOT NULL COMMENT '點數帳戶ID',
+                           type ENUM('reward_purchase', 'reward_entry', 'import', 'redeem', 'export', 'system_adjustment') NOT NULL COMMENT '異動類型',
+                           amount DECIMAL(10,1) NOT NULL COMMENT '異動金額（正數=增加，負數=減少）',
+                           balance_after DECIMAL(10,1) NOT NULL COMMENT '異動後餘額（用於對帳）',
+                           description VARCHAR(255) COMMENT '異動描述',
+                           related_ticket_order_id BIGINT COMMENT '關聯的訂單ID（type=reward_purchase 或 redeem 時）',
+                           related_entry_log_id BIGINT COMMENT '關聯的入場記錄ID（type=reward_entry 時）',
+                           central_transaction_id VARCHAR(100) COMMENT '中央平台的交易ID（type=import 或 export 時，用於兩系統對帳）',
+                           status ENUM('PENDING', 'COMPLETED', 'FAILED') NOT NULL DEFAULT 'PENDING' COMMENT '處理狀態',
+                           created_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '建立時間',
+                           updated_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新時間',
+
+                           -- 外鍵約束
+                           FOREIGN KEY (point_account_id) REFERENCES point_account(id),
+                           FOREIGN KEY (related_ticket_order_id) REFERENCES ticket_order(id),
+                           FOREIGN KEY (related_entry_log_id) REFERENCES entry_log(id),
+
+                           -- 索引
+                           INDEX idx_account_time (point_account_id, created_time),
+                           INDEX idx_type (type),
+                           INDEX idx_status (status),
+                           INDEX idx_central_transaction (central_transaction_id),
+                           INDEX idx_related_ticket_order (related_ticket_order_id),
+                           INDEX idx_related_entry_log (related_entry_log_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='點數異動記錄表';
+
+
+
