@@ -127,10 +127,12 @@ CREATE TABLE ticket_plan (
 CREATE TABLE ticket_order (
                          id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '訂單ID',
                          member_id BIGINT NOT NULL COMMENT '會員ID',
-                         ticket_plan_id BIGINT NOT NULL COMMENT '票券方案ID',
 
-                         origin_price INT NOT NULL COMMENT '原價，複製自 ticket_plan.price',
-                         reward_rate_id BIGINT NOT NULL COMMENT '關聯的回饋比率ID，複製自 ticket_plan.reward_rate_id', -- 可能改成 original_reward_rate_value 更清楚
+                         ticket_plan_id BIGINT NOT NULL COMMENT '票券方案ID',
+                         origin_price INT NOT NULL COMMENT '原價快照，複製自當下的 ticket_plan.price',
+
+                         reward_rate_id INT NOT NULL COMMENT '比率ID',
+                         original_reward_rate_value BIGINT NOT NULL COMMENT '比率快照，複製自當下的 ticket_plan.reward_rate_id',
 
                          point_redeemed INT NOT NULL DEFAULT 0 COMMENT '折抵的點數（取整數部分使用，剩餘小數點留在 balance）',
                          final_amount INT NOT NULL COMMENT '實際支付金額 = original_price - point_redeemed',
@@ -186,15 +188,22 @@ CREATE TABLE purchased_ticket (
                                   ticket_order_id BIGINT NOT NULL COMMENT '訂單ID',
                                   member_id BIGINT NOT NULL COMMENT '會員ID',
                                   ticket_plan_id BIGINT NOT NULL COMMENT '票券方案ID',
+                                  facility ENUM('gym', 'swim') NOT NULL COMMENT '場域類型（冗餘欄位，方便查詢）',
                                   payment_time DATETIME NOT NULL COMMENT '購買時間（付款成功時間），複製自 payment.payment_time',
                                   start_date DATE NOT NULL COMMENT '生效日期（購買當下即生效）',
                                   expire_date DATE NOT NULL COMMENT '到期日期 = start_date + ticket_plan.period',
                                   status ENUM('inactive', 'active', 'expired', 'cancelled') NOT NULL DEFAULT 'active' COMMENT '票券狀態（購買後即為active）',
+                                  -- 新欄位：只在 status='active' 時為 1，其他為 NULL，便於建立只對 active 生效的唯一性約束
+                                  is_actived TINYINT(1) GENERATED ALWAYS AS (CASE WHEN status='active' THEN 1 ELSE NULL END) VIRTUAL,
 
                                   -- 外鍵約束
                                   FOREIGN KEY (ticket_order_id) REFERENCES ticket_order(id),
                                   FOREIGN KEY (member_id) REFERENCES member(id),
                                   FOREIGN KEY (ticket_plan_id) REFERENCES ticket_plan(id),
+
+                                  -- ⭐ 關鍵約束：同一會員、同一設施，只能有一張 active 的票
+                                  UNIQUE KEY uk_member_facility_active (member_id, facility, is_actived)
+                                      COMMENT '確保同設施只有一張有效票',
 
                                   -- 索引
                                   INDEX idx_member_status (member_id, status),
@@ -302,6 +311,20 @@ CREATE TABLE point_log (
                            INDEX idx_related_ticket_order (related_ticket_order_id),
                            INDEX idx_related_entry_log (related_entry_log_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='點數異動記錄表';
+
+
+-- 手機號格式驗證
+-- 如果需要嚴格驗證台灣手機號碼格式
+# ALTER TABLE member
+#     ADD CONSTRAINT chk_phone_format
+#         CHECK (phone REGEXP '^09[0-9]{8}$');
+
+-- Email 格式驗證
+-- 建議在應用層驗證，但如果要在資料庫層加強：
+# sqlALTER TABLE member
+# ADD CONSTRAINT chk_email_format
+# CHECK (email REGEXP '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$');
+
 
 
 
