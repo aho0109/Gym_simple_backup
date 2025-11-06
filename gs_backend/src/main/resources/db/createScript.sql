@@ -130,7 +130,7 @@ CREATE TABLE ticket_order (
                          ticket_plan_id BIGINT NOT NULL COMMENT '票券方案ID',
 
                          origin_price INT NOT NULL COMMENT '原價，複製自 ticket_plan.price',
-                         reward_rate_id BIGINT NOT NULL COMMENT '關聯的回饋比率ID，複製自 ticket_plan.reward_rate_id', -- 可能改成 original_reward_rate_id 更清楚
+                         reward_rate_id BIGINT NOT NULL COMMENT '關聯的回饋比率ID，複製自 ticket_plan.reward_rate_id', -- 可能改成 original_reward_rate_value 更清楚
 
                          point_redeemed INT NOT NULL DEFAULT 0 COMMENT '折抵的點數（取整數部分使用，剩餘小數點留在 balance）',
                          final_amount INT NOT NULL COMMENT '實際支付金額 = original_price - point_redeemed',
