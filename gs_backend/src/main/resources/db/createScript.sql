@@ -46,7 +46,7 @@ CREATE TABLE user_oauth_binding (
                                     bind_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '綁定時間',
                                     access_token TEXT COMMENT '存取權杖，為 JWT（含 exp）',
                                     refresh_token TEXT COMMENT '更新權杖，為 opaque（隨機字串）',
-                                    refresh＿token_expire_time DATETIME COMMENT '更新權杖過期時間',
+                                    refresh_token_expire_time DATETIME COMMENT '更新權杖過期時間',
 
                                     -- 外鍵約束
                                     FOREIGN KEY (member_id) REFERENCES member(id) ON DELETE CASCADE,
@@ -57,7 +57,7 @@ CREATE TABLE user_oauth_binding (
 
                                     -- 索引
                                     INDEX idx_platform_email (platform_email)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='OAuth 社交登入綁定表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='OAuth 社交登入綁定表';
 
 
 -- ============================================
@@ -77,7 +77,7 @@ CREATE TABLE point_account (
 
                                 -- 餘額不可為負數
                                CHECK (balance >= 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='點數帳戶表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='點數帳戶表';
 
 
 -- ============================================
@@ -95,7 +95,7 @@ CREATE TABLE reward_rate (
 
                              -- 索引
                              INDEX idx_title (title)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='回饋比率設定表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='回饋比率設定表';
 
 
 -- ============================================
@@ -118,12 +118,13 @@ CREATE TABLE ticket_plan (
                              -- 索引
                              INDEX idx_type_status (facility, status),
                              INDEX idx_price (price)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='票券方案表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='票券方案表';
 
 
 -- ============================================
 -- 6. 訂單表
 -- ============================================
+-- 訂單成立前，需在後端先檢查會員目前是否已有同一設施的有效票券（expire_date >= CURRENT_DATE）
 CREATE TABLE ticket_order (
                          id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '訂單ID',
                          member_id BIGINT NOT NULL COMMENT '會員ID',
@@ -132,7 +133,7 @@ CREATE TABLE ticket_order (
                          origin_price INT NOT NULL COMMENT '原價快照，複製自當下的 ticket_plan.price',
 
                          reward_rate_id INT NOT NULL COMMENT '比率ID',
-                         original_reward_rate_value BIGINT NOT NULL COMMENT '比率快照，複製自當下的 ticket_plan.reward_rate_id',
+                         original_reward_rate_value DECIMAL(10,1) NOT NULL COMMENT '比率快照，複製自當下的 ticket_plan.reward_rate_id',
 
                          point_redeemed INT NOT NULL DEFAULT 0 COMMENT '折抵的點數（取整數部分使用，剩餘小數點留在 balance）',
                          final_amount INT NOT NULL COMMENT '實際支付金額 = original_price - point_redeemed',
@@ -151,7 +152,7 @@ CREATE TABLE ticket_order (
                          INDEX idx_member_status (member_id, status),
                          INDEX idx_created_time (created_time),
                          INDEX idx_status (status)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='訂單表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='訂單表';
 
 
 -- ============================================
@@ -177,7 +178,7 @@ CREATE TABLE payment (
                          INDEX idx_ticket_order (ticket_order_id),
                          INDEX idx_merchant_trade_no (merchant_trade_no),
                          INDEX idx_status (status)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='支付記錄表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='支付記錄表';
 
 
 -- ============================================
@@ -193,8 +194,8 @@ CREATE TABLE purchased_ticket (
                                   start_date DATE NOT NULL COMMENT '生效日期（購買當下即生效）',
                                   expire_date DATE NOT NULL COMMENT '到期日期 = start_date + ticket_plan.period',
                                   status ENUM('inactive', 'active', 'expired', 'cancelled') NOT NULL DEFAULT 'active' COMMENT '票券狀態（購買後即為active）',
-                                  -- 新欄位：只在 status='active' 時為 1，其他為 NULL，便於建立只對 active 生效的唯一性約束
-                                  is_actived TINYINT(1) GENERATED ALWAYS AS (CASE WHEN status='active' THEN 1 ELSE NULL END) VIRTUAL,
+                                  -- 新欄位：只在 status='active' 時為 1，其他為 NULL，便於建立只對 active 生效的唯一性約束||廢棄，直接後端在訂單成立前檢查就好
+                                  -- is_actived TINYINT(1) GENERATED ALWAYS AS (CASE WHEN status='active' THEN 1 ELSE NULL END) VIRTUAL,
 
                                   -- 外鍵約束
                                   FOREIGN KEY (ticket_order_id) REFERENCES ticket_order(id),
@@ -202,14 +203,14 @@ CREATE TABLE purchased_ticket (
                                   FOREIGN KEY (ticket_plan_id) REFERENCES ticket_plan(id),
 
                                   -- ⭐ 關鍵約束：同一會員、同一設施，只能有一張 active 的票
-                                  UNIQUE KEY uk_member_facility_active (member_id, facility, is_actived)
-                                      COMMENT '確保同設施只有一張有效票',
+#                                   UNIQUE KEY uk_member_facility_active (member_id, facility, is_actived)
+#                                       COMMENT '確保同設施只有一張有效票',
 
                                   -- 索引
                                   INDEX idx_member_status (member_id, status),
                                   INDEX idx_expire_date (expire_date),
                                   INDEX idx_ticket_order (ticket_order_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='已購票券表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='已購票券表';
 
 
 -- ============================================
@@ -224,7 +225,7 @@ CREATE TABLE scanner (
 
                          -- 索引
                          INDEX idx_facility_purpose (facility_type, purpose)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='掃描器設備表（模擬實體機器）';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='掃描器設備表（模擬實體機器）';
 
 
 -- ============================================
@@ -244,7 +245,7 @@ CREATE TABLE entry_qr_info (
                                INDEX idx_member (member_id),
                                INDEX idx_expire_time (expire_time),
                                INDEX idx_is_used (is_used)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='入場 QR Code 資訊表（僅傳 token 到前端生成 QR Code）';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='入場 QR Code 資訊表（僅傳 token 到前端生成 QR Code）';
 
 
 -- ============================================
@@ -278,7 +279,7 @@ CREATE TABLE entry_log (
                            INDEX idx_ticket (ticket_id),
                            INDEX idx_facility_type (facility_type),
                            INDEX idx_point_issued (point_issued)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='入場記錄表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='入場記錄表';
 
 
 -- ============================================
@@ -310,7 +311,7 @@ CREATE TABLE point_log (
                            INDEX idx_central_transaction (central_transaction_id),
                            INDEX idx_related_ticket_order (related_ticket_order_id),
                            INDEX idx_related_entry_log (related_entry_log_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='點數異動記錄表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='點數異動記錄表';
 
 
 -- 手機號格式驗證
