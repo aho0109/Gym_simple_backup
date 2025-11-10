@@ -108,7 +108,7 @@ CREATE TABLE ticket_plan (
                              period INT NOT NULL COMMENT '有效天數，例如：31、91、366、61（購買當下即生效）',
                              price INT NOT NULL COMMENT '票券價格',
                              reward_rate_id BIGINT NOT NULL COMMENT '關聯的回饋比率ID',
-                             status ENUM('active', 'inactive') NOT NULL DEFAULT 'active' COMMENT '狀態：active=上架中、inactive=下架中',
+                             status ENUM('ACTIVE', 'INACTIVE') NOT NULL DEFAULT 'ACTIVE' COMMENT '狀態：ACTIVE=上架中、INACTIVE=下架中',
                              created_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '建立時間',
                              updated_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新時間',
 
@@ -139,7 +139,7 @@ CREATE TABLE ticket_order (
                          final_amount INT NOT NULL COMMENT '實際支付金額 = original_price - point_redeemed',
 
                          point_reward DECIMAL(10,1) NOT NULL DEFAULT 0.0 COMMENT '購買回饋點數 = original_price * reward_rate.value',
-                         status ENUM('pending', 'paid', 'cancelled', 'refunded') NOT NULL DEFAULT 'pending' COMMENT '訂單狀態',
+                         status ENUM('PENDING', 'PAID', 'CANCELLED', 'REFUNDED') NOT NULL DEFAULT 'PENDING' COMMENT '訂單狀態',
                          created_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '建立時間',
                          updated_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新時間',
 
@@ -161,13 +161,12 @@ CREATE TABLE ticket_order (
 CREATE TABLE payment (
                          id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '支付ID',
                          ticket_order_id BIGINT NOT NULL COMMENT '訂單ID',
-                         method ENUM('ecpay_credit', 'ecpay_atm', 'ecpay_cvs', 'point_only') NOT NULL COMMENT '支付方式：綠界信用卡/ATM/超商代碼/純點數折抵',
+                         method ENUM('ECPAY_CREDIT', 'ECPAY_ATM', 'ECPAY_CVS', 'POINT_ONLY') NOT NULL COMMENT '支付方式：綠界信用卡/ATM/超商代碼/純點數折抵',
                          amount INT NOT NULL COMMENT '支付金額，複製自 ticket_order.final_amount',
                          merchant_trade_no VARCHAR(50) COMMENT '特店交易編號（綠界）',
                          trade_no VARCHAR(50) COMMENT '綠界交易編號',
                          payment_time DATETIME COMMENT '實際付款時間（綠界回傳）',
-                         status ENUM('pending', 'success', 'failed', 'refunded') NOT NULL DEFAULT 'pending' COMMENT '支付狀態',
-                         error_message TEXT COMMENT '錯誤訊息（失敗時記錄）',
+                         status ENUM('PENDING', 'SUCCESS', 'FAILED', 'REFUNDED') NOT NULL DEFAULT 'PENDING' COMMENT '支付狀態',                         error_message TEXT COMMENT '錯誤訊息（失敗時記錄）',
                          created_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '建立時間',
                          updated_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新時間',
 
@@ -193,7 +192,7 @@ CREATE TABLE purchased_ticket (
                                   payment_time DATETIME NOT NULL COMMENT '購買時間（付款成功時間），複製自 payment.payment_time',
                                   start_date DATE NOT NULL COMMENT '生效日期（購買當下即生效）',
                                   expire_date DATE NOT NULL COMMENT '到期日期 = start_date + ticket_plan.period',
-                                  status ENUM('inactive', 'active', 'expired', 'cancelled') NOT NULL DEFAULT 'active' COMMENT '票券狀態（購買後即為active）',
+                                  status ENUM('INACTIVE', 'ACTIVE', 'EXPIRED', 'CANCELLED') NOT NULL DEFAULT 'ACTIVE' COMMENT '票券狀態（購買後即為active）',
                                   -- 新欄位：只在 status='active' 時為 1，其他為 NULL，便於建立只對 active 生效的唯一性約束||廢棄，直接後端在訂單成立前檢查就好
                                   -- is_actived TINYINT(1) GENERATED ALWAYS AS (CASE WHEN status='active' THEN 1 ELSE NULL END) VIRTUAL,
 

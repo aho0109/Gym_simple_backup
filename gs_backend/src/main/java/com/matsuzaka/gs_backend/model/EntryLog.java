@@ -27,7 +27,7 @@ public class EntryLog {
     private PurchasedTicket ticket;
 
     // Enum 定義應該在 domain 關聯最小的地方（通常是自己的 Entity 內，或專門有 Enum 檔案）
-    // 這理睬後者，是將 Facility 獨立成一個 Enum 類別，這樣可以在多個實體間共享。
+    // 這理採用後者，是將 Facility 獨立成一個 Enum 類別，這樣可以在多個實體間共享。
     // 適合當設施類型在系統中多處使用時，提高代碼重用性和一致性。
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

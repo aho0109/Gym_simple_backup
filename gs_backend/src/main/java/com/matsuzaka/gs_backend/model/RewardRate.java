@@ -19,10 +19,12 @@ public class RewardRate {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // 使用外部 Enum 類別 Facility
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Facility facility;
 
+    // 內部定義 Type Enum
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Type type;
@@ -42,6 +44,8 @@ public class RewardRate {
     @UpdateTimestamp
     private LocalDateTime updatedTime;
 
-    public enum Facility { gym, swim }
-    public enum Type { time_based, ticket_based }
+    public enum Type {
+        TIME_BASED,
+        TICKET_BASED
+    }
 }

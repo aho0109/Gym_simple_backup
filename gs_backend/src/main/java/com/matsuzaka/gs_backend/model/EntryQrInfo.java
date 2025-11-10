@@ -5,7 +5,28 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
 
+import java.time.LocalDateTime;
+
+@Data
+//@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class EntryQrInfo {
+    @Id
+    @Column(length = 36)
+    private String id;
+
+    @ManyToOne @JoinColumn(name = "member_id", nullable = false)
+    private Member member;
+
+    @CreationTimestamp
+    @Column(nullable = false)
+    private LocalDateTime issuedTime;
+
+    @Column(nullable = false)
+    private LocalDateTime expireTime;
+
+    @Column(nullable = false)
+    private Boolean isUsed = false;
 }
