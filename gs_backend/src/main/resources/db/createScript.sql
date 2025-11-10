@@ -219,12 +219,12 @@ CREATE TABLE purchased_ticket (
 CREATE TABLE scanner (
                          id VARCHAR(50) PRIMARY KEY COMMENT '掃描器ID，例如：gym_entry_001、swim_exit_002',
                          name VARCHAR(100) NOT NULL COMMENT '掃描器名稱，例如：健身房入口A、泳池出口B',
-                         facility_type ENUM('gym', 'swim') NOT NULL COMMENT '場域類型',
+                         facility ENUM('gym', 'swim') NOT NULL COMMENT '場域類型',
                          purpose ENUM('entry', 'exit') NOT NULL COMMENT '用途：entry=入口、exit=出口',
                          created_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '建立時間',
 
                          -- 索引
-                         INDEX idx_facility_purpose (facility_type, purpose)
+                         INDEX idx_facility_purpose (facility, purpose)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='掃描器設備表（模擬實體機器）';
 
 
@@ -255,7 +255,7 @@ CREATE TABLE entry_log (
                            id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '入場記錄ID',
                            member_id BIGINT NOT NULL COMMENT '會員ID',
                            ticket_id BIGINT NOT NULL COMMENT '使用的票券ID',
-                           facility_type ENUM('gym', 'swim') NOT NULL COMMENT '場域類型',
+                           facility ENUM('gym', 'swim') NOT NULL COMMENT '場域類型',
                            entry_qr_info_id VARCHAR(36) NOT NULL COMMENT '進場使用的 QR Code ID',
                            entry_time DATETIME NOT NULL COMMENT '進場時間',
                            exit_qr_info_id VARCHAR(36) COMMENT '離場使用的 QR Code ID',
@@ -277,7 +277,7 @@ CREATE TABLE entry_log (
                            -- 索引
                            INDEX idx_member_time (member_id, entry_time),
                            INDEX idx_ticket (ticket_id),
-                           INDEX idx_facility_type (facility_type),
+                           INDEX idx_facility (facility),
                            INDEX idx_point_issued (point_issued)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='入場記錄表';
 
@@ -288,7 +288,7 @@ CREATE TABLE entry_log (
 CREATE TABLE point_log (
                            id VARCHAR(36) PRIMARY KEY COMMENT 'UUID，同時作為給中央平台的 reference_id（冪等鍵）',
                            point_account_id BIGINT NOT NULL COMMENT '點數帳戶ID',
-                           type ENUM('reward_purchase', 'reward_entry', 'import', 'redeem', 'export', 'system_adjustment') NOT NULL COMMENT '異動類型',
+                           type ENUM('REWARD_PURCHASE', 'REWARD_ENTRY', 'IMPORT', 'REDEEM', 'EXPORT', 'SYSTEM_ADJUSTMENT') NOT NULL COMMENT '異動類型',
                            amount DECIMAL(10,1) NOT NULL COMMENT '異動金額（正數=增加，負數=減少）',
                            balance_after DECIMAL(10,1) NOT NULL COMMENT '異動後餘額（用於對帳）',
                            description VARCHAR(255) COMMENT '異動描述',
