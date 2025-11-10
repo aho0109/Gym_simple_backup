@@ -15,6 +15,11 @@ USE SportsCenterDB;
 -- ============================================
 -- 1. 會員表
 -- ============================================
+-- 會員可使用 OAuth2 社交登入（Google、Facebook 等）或傳統註冊/登入
+-- 密碼欄位可為空，因為使用 OAuth2 登入時不需要密碼
+-- 但若是使用社交登入作為首次註冊，後端設計流程需要馬上要求使用者補填手機號碼等資訊，
+-- 其中 若選用 中央點數平台、google，email 欄位要設計成自動帶入社交平台的 email 且不可修改
+-- 若選用 line，phone 欄位要設計成自動帶入 line 綁定的手機號碼且不可修改
 CREATE TABLE member (
                         id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '會員ID',
                         name VARCHAR(50) NOT NULL COMMENT '會員姓名',
@@ -24,6 +29,8 @@ CREATE TABLE member (
                         role ENUM('ROLE_USER', 'ROLE_ADMIN') NOT NULL DEFAULT 'ROLE_USER' COMMENT '角色：一般用戶/管理員',
                         created_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '建立時間',
                         updated_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新時間',
+                        -- 完美配合 spring security 的是否啟用欄位
+                        status ENUM('ACTIVE', 'INACTIVE', 'SUSPENDED') NOT NULL DEFAULT 'ACTIVE' COMMENT '帳號狀態',
 
                         -- 唯一性約束
                         UNIQUE KEY uk_email (email),
@@ -38,22 +45,24 @@ CREATE TABLE member (
 -- ============================================
 -- 2. OAuth 綁定表
 -- ============================================
+-- 限定一個會員只能綁定一種社交帳號，且該種社交帳號也只能有一個（合約關係應該是「一人一約」，也能防止濫用）
 CREATE TABLE user_oauth_binding (
                                     id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '綁定ID',
                                     member_id BIGINT NOT NULL COMMENT '會員ID',
+                                    provider VARCHAR(50) NOT NULL COMMENT 'OAuth 提供者',
                                     platform_user_id VARCHAR(255) NOT NULL COMMENT '中央平台的用戶ID',
                                     platform_email VARCHAR(100) COMMENT '中央平台的電子信箱',
                                     bind_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '綁定時間',
                                     access_token TEXT COMMENT '存取權杖，為 JWT（含 exp）',
                                     refresh_token TEXT COMMENT '更新權杖，為 opaque（隨機字串）',
-                                    refresh_token_expire_time DATETIME COMMENT '更新權杖過期時間',
+                                    refresh_token_expire_time DATETIME COMMENT '更新權杖過期時間', -- 因為 opaque token 無法自帶 exp，需額外欄位記錄 過期時間
 
                                     -- 外鍵約束
                                     FOREIGN KEY (member_id) REFERENCES member(id) ON DELETE CASCADE,
 
-                                    -- 唯一性約束（一個會員只能綁定一個中央平台帳號）
-                                    UNIQUE KEY uk_member (member_id),
-                                    UNIQUE KEY uk_platform_user (platform_user_id),
+                                    -- 唯一性約束（一個會員，對一種平台只能綁定一次）
+                                    UNIQUE KEY uk_member_provider (member_id, provider),
+                                    UNIQUE KEY uk_platform_user (provider, platform_user_id),
 
                                     -- 索引
                                     INDEX idx_platform_email (platform_email)
@@ -85,8 +94,8 @@ CREATE TABLE point_account (
 -- ============================================
 CREATE TABLE reward_rate (
                              id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '回饋比率ID',
-                             facility ENUM('gym', 'swim') NOT NULL COMMENT '場域類型',
-                             type ENUM('time_based', 'ticket_based') NOT NULL COMMENT '回饋類型：time_based=計時回饋、ticket_based=票券回饋',
+                             facility ENUM('GYM', 'SWIM') NOT NULL COMMENT '場域類型',
+                             type ENUM('TIME_BASED', 'TICKET_BASED') NOT NULL COMMENT '回饋類型：TIME_BASED=計時回饋、TICKET_BASED=票券回饋',
                              title VARCHAR(100) NOT NULL COMMENT '回饋名稱，例如：健身房計時回饋、健身房券單月回饋',
                              rule VARCHAR(100) NOT NULL COMMENT '回饋規則說明，例如：一分鐘0.2點、一元0.2點',
                              value DECIMAL(10,1) NOT NULL COMMENT '回饋比例值，例如：0.2、0.4',
@@ -103,7 +112,7 @@ CREATE TABLE reward_rate (
 -- ============================================
 CREATE TABLE ticket_plan (
                              id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '票券方案ID',
-                             facility ENUM('gym', 'swim') NOT NULL COMMENT '場域類型',
+                             facility ENUM('GYM', 'SWIM') NOT NULL COMMENT '場域類型',
                              title VARCHAR(100) NOT NULL COMMENT '方案名稱，例如：一般單月、一般三月、一般一年、暑期特惠',
                              period INT NOT NULL COMMENT '有效天數，例如：31、91、366、61（購買當下即生效）',
                              price INT NOT NULL COMMENT '票券價格',
@@ -188,7 +197,7 @@ CREATE TABLE purchased_ticket (
                                   ticket_order_id BIGINT NOT NULL COMMENT '訂單ID',
                                   member_id BIGINT NOT NULL COMMENT '會員ID',
                                   ticket_plan_id BIGINT NOT NULL COMMENT '票券方案ID',
-                                  facility ENUM('gym', 'swim') NOT NULL COMMENT '場域類型（冗餘欄位，方便查詢）',
+                                  facility ENUM('GYM', 'SWIM') NOT NULL COMMENT '場域類型（冗餘欄位，方便查詢）',
                                   payment_time DATETIME NOT NULL COMMENT '購買時間（付款成功時間），複製自 payment.payment_time',
                                   start_date DATE NOT NULL COMMENT '生效日期（購買當下即生效）',
                                   expire_date DATE NOT NULL COMMENT '到期日期 = start_date + ticket_plan.period',
@@ -218,8 +227,8 @@ CREATE TABLE purchased_ticket (
 CREATE TABLE scanner (
                          id VARCHAR(50) PRIMARY KEY COMMENT '掃描器ID，例如：gym_entry_001、swim_exit_002',
                          name VARCHAR(100) NOT NULL COMMENT '掃描器名稱，例如：健身房入口A、泳池出口B',
-                         facility ENUM('gym', 'swim') NOT NULL COMMENT '場域類型',
-                         purpose ENUM('entry', 'exit') NOT NULL COMMENT '用途：entry=入口、exit=出口',
+                         facility ENUM('GYM', 'SWIM') NOT NULL COMMENT '場域類型',
+                         purpose ENUM('ENTRY', 'EXIT') NOT NULL COMMENT '用途：ENTRY=入口、EXIT=出口',
                          created_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '建立時間',
 
                          -- 索引
@@ -254,7 +263,7 @@ CREATE TABLE entry_log (
                            id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '入場記錄ID',
                            member_id BIGINT NOT NULL COMMENT '會員ID',
                            ticket_id BIGINT NOT NULL COMMENT '使用的票券ID',
-                           facility ENUM('gym', 'swim') NOT NULL COMMENT '場域類型',
+                           facility ENUM('GYM', 'SWIM') NOT NULL COMMENT '場域類型',
                            entry_qr_info_id VARCHAR(36) NOT NULL COMMENT '進場使用的 QR Code ID',
                            entry_time DATETIME NOT NULL COMMENT '進場時間',
                            exit_qr_info_id VARCHAR(36) COMMENT '離場使用的 QR Code ID',

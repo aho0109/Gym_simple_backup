@@ -20,17 +20,16 @@ public class Scanner {
     @Column(nullable = false, length = 100)
     private String name;
 
+    // 使用外部 Enum 類別 Facility
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private FacilityType facilityType;
+    private Facility facility;
 
+    // 使用外部 Enum 類別 Purpose
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Purpose purpose;
 
     @CreationTimestamp
     private LocalDateTime createdTime;
-
-    public enum FacilityType { gym, swim }
-    public enum Purpose { entry, exit }
 }

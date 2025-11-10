@@ -15,16 +15,20 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class TicketOrder {
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne @JoinColumn(name = "member_id", nullable = false)
+    @ManyToOne
+    @JoinColumn(name = "member_id", nullable = false)
     private Member member;
 
-    @ManyToOne @JoinColumn(name = "ticket_plan_id", nullable = false)
+    @ManyToOne
+    @JoinColumn(name = "ticket_plan_id", nullable = false)
     private TicketPlan ticketPlan;
 
-    @ManyToOne @JoinColumn(name = "reward_rate_id", nullable = false)
+    @ManyToOne
+    @JoinColumn(name = "reward_rate_id", nullable = false)
     private RewardRate rewardRate;
 
     @Column(nullable = false)
@@ -44,7 +48,7 @@ public class TicketOrder {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private Status status = Status.pending;
+    private Status status = Status.PENDING;
 
     @CreationTimestamp
     private LocalDateTime createdTime;
@@ -52,5 +56,10 @@ public class TicketOrder {
     @UpdateTimestamp
     private LocalDateTime updatedTime;
 
-    public enum Status { pending, paid, cancelled, refunded }
+    public enum Status {
+        PENDING,
+        PAID,
+        CANCELLED,
+        REFUNDED
+    }
 }
