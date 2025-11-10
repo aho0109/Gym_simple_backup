@@ -30,7 +30,7 @@ CREATE TABLE member (
                         created_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '建立時間',
                         updated_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新時間',
                         -- 完美配合 spring security 的是否啟用欄位
-                        status ENUM('ACTIVE', 'INACTIVE', 'SUSPENDED') NOT NULL DEFAULT 'ACTIVE' COMMENT '帳號狀態',
+                        is_enabled BOOLEAN NOT NULL DEFAULT TRUE COMMENT '帳號是否啟用',
 
                         -- 唯一性約束
                         UNIQUE KEY uk_email (email),
