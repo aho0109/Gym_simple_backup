@@ -1,4 +1,4 @@
-package com.matsuzaka.gs_backend.model;
+package com.matsuzaka.gs_backend.model.entity;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -34,15 +34,15 @@ public class EntryLog {
     private Facility facility;
 
     @ManyToOne
-    @JoinColumn(name = "entry_qr_info_id", nullable = false)
-    private EntryQrInfo entryQrInfo;
+    @JoinColumn(name = "qr_info_id", nullable = false)
+    private QrInfo entryQrInfo;
 
     @Column(nullable = false)
     private LocalDateTime entryTime;
 
     @ManyToOne
-    @JoinColumn(name = "exit_qr_info_id")
-    private EntryQrInfo exitQrInfo;
+    @JoinColumn(name = "qr_info_id")
+    private QrInfo exitQrInfo;
 
     private LocalDateTime exitTime;
 

@@ -1,4 +1,4 @@
-package com.matsuzaka.gs_backend.model;
+package com.matsuzaka.gs_backend.model.entity;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -31,7 +31,7 @@ public class PurchasedTicket {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private RewardRate.Facility facility;
+    private Facility facility;
 
     @Column(nullable = false)
     private LocalDateTime paymentTime;
@@ -44,12 +44,12 @@ public class PurchasedTicket {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private Status status = Status.active;
+    private Status status = Status.ACTIVE;
 
     public enum Status {
-        inactive,
-        active,
-        expired,
-        cancelled
+        INACTIVE,
+        ACTIVE,
+        EXPIRED,
+        CANCELLED
     }
 }

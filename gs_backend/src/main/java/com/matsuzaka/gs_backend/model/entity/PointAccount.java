@@ -1,4 +1,4 @@
-package com.matsuzaka.gs_backend.model;
+package com.matsuzaka.gs_backend.model.entity;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;

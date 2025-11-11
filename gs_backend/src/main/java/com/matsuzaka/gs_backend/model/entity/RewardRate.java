@@ -1,4 +1,4 @@
-package com.matsuzaka.gs_backend.model;
+package com.matsuzaka.gs_backend.model.entity;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -6,14 +6,17 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Data
 //@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class TicketPlan {
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+public class RewardRate {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     // 使用外部 Enum 類別 Facility
@@ -21,23 +24,19 @@ public class TicketPlan {
     @Column(nullable = false)
     private Facility facility;
 
+    // 內部定義 Type Enum
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Type type;
+
     @Column(nullable = false, length = 100)
     private String title;
 
-    @Column(nullable = false)
-    private Integer period;
+    @Column(nullable = false, length = 100)
+    private String rule;
 
-    @Column(nullable = false)
-    private Integer price;
-
-    @ManyToOne
-    @JoinColumn(name = "reward_rate_id", nullable = false)
-    private RewardRate rewardRate;
-
-    // 使用內部定義 Status Enum
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private Status status = Status.ACTIVE;
+    @Column(nullable = false, precision = 10, scale = 1)
+    private BigDecimal value;
 
     @CreationTimestamp
     private LocalDateTime createdTime;
@@ -45,7 +44,8 @@ public class TicketPlan {
     @UpdateTimestamp
     private LocalDateTime updatedTime;
 
-    public enum Status {
-        ACTIVE,
-        INACTIVE }
+    public enum Type {
+        TIME_BASED,
+        TICKET_BASED
+    }
 }

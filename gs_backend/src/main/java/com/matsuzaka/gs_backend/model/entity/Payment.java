@@ -1,4 +1,4 @@
-package com.matsuzaka.gs_backend.model;
+package com.matsuzaka.gs_backend.model.entity;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -7,48 +7,42 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Data
 //@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class TicketOrder {
+public class Payment {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @ManyToOne
-    @JoinColumn(name = "member_id", nullable = false)
-    private Member member;
+    @JoinColumn(name = "ticket_order_id", nullable = false)
+    private TicketOrder ticketOrder;
 
-    @ManyToOne
-    @JoinColumn(name = "ticket_plan_id", nullable = false)
-    private TicketPlan ticketPlan;
-
-    @ManyToOne
-    @JoinColumn(name = "reward_rate_id", nullable = false)
-    private RewardRate rewardRate;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Method method;
 
     @Column(nullable = false)
-    private Integer originPrice;
+    private Integer amount;
 
-    @Column(nullable = false, precision = 10, scale = 1)
-    private BigDecimal originalRewardRateValue;
+    @Column(length = 50)
+    private String merchantTradeNo;
 
-    @Column(nullable = false)
-    private Integer pointRedeemed;
+    @Column(length = 50)
+    private String tradeNo;
 
-    @Column(nullable = false)
-    private Integer finalAmount;
-
-    @Column(nullable = false, precision = 10, scale = 1)
-    private BigDecimal pointReward;
+    private LocalDateTime paymentTime;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Status status = Status.PENDING;
+
+    @Column(columnDefinition = "TEXT")
+    private String errorMessage;
 
     @CreationTimestamp
     private LocalDateTime createdTime;
@@ -56,10 +50,17 @@ public class TicketOrder {
     @UpdateTimestamp
     private LocalDateTime updatedTime;
 
+    // 只有在這個實體內定義 Enum，因為這些 Enum 僅與 Payment 實體相關聯
+    public enum Method {
+        ECPAY_CREDIT,
+        ECPAY_ATM,
+        ECPAY_CVS,
+        POINT_ONLY
+    }
     public enum Status {
         PENDING,
-        PAID,
-        CANCELLED,
+        SUCCESS,
+        FAILED,
         REFUNDED
     }
 }

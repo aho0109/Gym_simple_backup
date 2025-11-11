@@ -41,6 +41,39 @@ CREATE TABLE member (
                         INDEX idx_created_time (created_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='會員表';
 
+-- ============================================
+-- 1.5. Refresh Token 表（僅儲存 Refresh Token）
+-- ============================================
+-- Access Token 仍是無狀態的 JWT 包裝（不儲存），短效
+-- 只儲存 Refresh Token（用於換發新的 Access Token），長效
+-- 可以撤銷 Refresh Token（登出時）
+-- 表很輕量（只有 Token 本身，沒有 Session 的複雜資訊）
+-- 可以實現「單裝置登入」或「限制同時登入數」
+CREATE TABLE refresh_token (
+                               id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT 'Token ID',
+                               member_id BIGINT NOT NULL COMMENT '會員ID',
+                               token VARCHAR(255) NOT NULL COMMENT 'Refresh Token（opaque token，隨機字串）', -- 先不再 hash
+
+                               -- 時間資訊
+                               issued_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '發行時間',
+                               expire_at DATETIME NOT NULL COMMENT '過期時間',
+
+                               -- 狀態（只記錄是否被撤銷）
+                               is_revoked BOOLEAN NOT NULL DEFAULT FALSE COMMENT '是否已撤銷',
+                               revoked_at DATETIME COMMENT '撤銷時間',
+
+                               -- 外鍵約束
+                               FOREIGN KEY (member_id) REFERENCES member(id) ON DELETE CASCADE,
+
+                               -- 唯一性約束
+                               UNIQUE KEY uk_token (token),
+
+                               -- 索引
+                               INDEX idx_member (member_id),
+                               INDEX idx_expire (expire_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+    COMMENT='Refresh Token 表（不儲存 Access Token，保持無狀態）';
+
 
 -- ============================================
 -- 2. OAuth 綁定表
@@ -61,8 +94,8 @@ CREATE TABLE user_oauth_binding (
                                     -- 外鍵約束
                                     FOREIGN KEY (member_id) REFERENCES member(id) ON DELETE CASCADE,
 
-                                    -- 唯一性約束（一個會員，對一種平台只能綁定一次）
-                                    UNIQUE KEY uk_member_provider (member_id, provider),
+                                    -- 唯一性約束
+                                    UNIQUE KEY uk_member_provider (member_id),
                                     UNIQUE KEY uk_platform_user (provider, platform_user_id),
 
                                     -- 索引
@@ -176,7 +209,8 @@ CREATE TABLE payment (
                          merchant_trade_no VARCHAR(50) COMMENT '特店交易編號（綠界）',
                          trade_no VARCHAR(50) COMMENT '綠界交易編號',
                          payment_time DATETIME COMMENT '實際付款時間（綠界回傳）',
-                         status ENUM('PENDING', 'SUCCESS', 'FAILED', 'REFUNDED') NOT NULL DEFAULT 'PENDING' COMMENT '支付狀態',                         error_message TEXT COMMENT '錯誤訊息（失敗時記錄）',
+                         status ENUM('PENDING', 'SUCCESS', 'FAILED', 'REFUNDED') NOT NULL DEFAULT 'PENDING' COMMENT '支付狀態',
+                         error_message TEXT COMMENT '錯誤訊息（失敗時記錄）',
                          created_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '建立時間',
                          updated_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新時間',
 
@@ -238,9 +272,9 @@ CREATE TABLE scanner (
 
 
 -- ============================================
--- 10. 入場 QR Code 資訊表
+-- 10. 出入場 QR Code 資訊表
 -- ============================================
-CREATE TABLE entry_qr_info (
+CREATE TABLE qr_info (
                                id VARCHAR(36) PRIMARY KEY COMMENT 'UUID，作為一次性 QR Code 的 token',
                                member_id BIGINT NOT NULL COMMENT '會員ID',
                                issued_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '發行時間',
@@ -279,8 +313,8 @@ CREATE TABLE entry_log (
                            -- 外鍵約束
                            FOREIGN KEY (member_id) REFERENCES member(id),
                            FOREIGN KEY (ticket_id) REFERENCES purchased_ticket(id),
-                           FOREIGN KEY (entry_qr_info_id) REFERENCES entry_qr_info(id),
-                           FOREIGN KEY (exit_qr_info_id) REFERENCES entry_qr_info(id),
+                           FOREIGN KEY (entry_qr_info_id) REFERENCES qr_info(id),
+                           FOREIGN KEY (exit_qr_info_id) REFERENCES qr_info(id),
                            FOREIGN KEY (reward_rate_id) REFERENCES reward_rate(id),
 
                            -- 索引

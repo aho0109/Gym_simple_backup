@@ -1,4 +1,4 @@
-package com.matsuzaka.gs_backend.model;
+package com.matsuzaka.gs_backend.model.entity;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -12,12 +12,13 @@ import java.time.LocalDateTime;
 //@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class EntryQrInfo {
+public class QrInfo {
     @Id
     @Column(length = 36)
     private String id;
 
-    @ManyToOne @JoinColumn(name = "member_id", nullable = false)
+    @ManyToOne
+    @JoinColumn(name = "member_id", nullable = false)
     private Member member;
 
     @CreationTimestamp

@@ -1,4 +1,4 @@
-package com.matsuzaka.gs_backend.model;
+package com.matsuzaka.gs_backend.model.entity;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -23,6 +23,7 @@ public class PointLog {
     @JoinColumn(name = "point_account_id", nullable = false)
     private PointAccount pointAccount;
 
+    // 使用內部定義 Type Enum
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Type type;
