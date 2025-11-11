@@ -52,7 +52,7 @@ CREATE TABLE member (
 CREATE TABLE refresh_token (
                                id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT 'Token ID',
                                member_id BIGINT NOT NULL COMMENT '會員ID',
-                               token VARCHAR(255) NOT NULL COMMENT 'Refresh Token（opaque token，隨機字串）', -- 先不再 hash
+                               token_hash VARCHAR(255) NOT NULL COMMENT 'Refresh Token（opaque token，隨機字串）', -- hash 後儲存，之後也是 hash 後再查詢比對
 
                                -- 時間資訊
                                issued_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '發行時間',
@@ -66,7 +66,7 @@ CREATE TABLE refresh_token (
                                FOREIGN KEY (member_id) REFERENCES member(id) ON DELETE CASCADE,
 
                                -- 唯一性約束
-                               UNIQUE KEY uk_token (token),
+                               UNIQUE KEY uk_token (token_hash),
 
                                -- 索引
                                INDEX idx_member (member_id),
@@ -93,8 +93,8 @@ CREATE TABLE user_oauth_binding (
                                     -- 外鍵約束
                                     FOREIGN KEY (member_id) REFERENCES member(id) ON DELETE CASCADE,
 
-                                    -- 唯一性約束
-                                    UNIQUE KEY uk_member_provider (member_id),
+                                    -- 唯一性約束，確保一個會員對於同一種 provider 只能綁定一次
+                                    UNIQUE KEY uk_member_provider (member_id, provider),
                                     UNIQUE KEY uk_platform_user (provider, platform_user_id),
 
                                     -- 索引
@@ -181,7 +181,10 @@ CREATE TABLE ticket_order (
                          final_amount INT NOT NULL COMMENT '實際支付金額 = original_price - point_redeemed',
 
                          point_reward DECIMAL(10,1) NOT NULL DEFAULT 0.0 COMMENT '購買回饋點數 = original_price * reward_rate.value',
+
+
                          status ENUM('PENDING', 'PAID', 'CANCELLED', 'REFUNDED') NOT NULL DEFAULT 'PENDING' COMMENT '訂單狀態',
+
                          created_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '建立時間',
                          updated_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新時間',
 
@@ -370,4 +373,9 @@ CREATE TABLE point_log (
 
 
 
-
+-- 排程器（Scheduler）- 處理「狀態的即時性」 (你提的)
+-- 職責： 每天凌晨（例如 00:01）執行，負責「清理」過期的票券。
+# UPDATE purchased_ticket
+# SET status = 'EXPIRED'
+# WHERE expire_date < CURRENT_DATE
+#   AND status = 'ACTIVE';
