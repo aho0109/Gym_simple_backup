@@ -53,6 +53,7 @@ CREATE TABLE user_oauth_binding (
                                     platform_user_id VARCHAR(255) NOT NULL COMMENT '中央平台的用戶ID',
                                     platform_email VARCHAR(100) COMMENT '中央平台的電子信箱',
                                     bind_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '綁定時間',
+                                    unbind_time DATETIME COMMENT '解綁時間（null 表示綁定中）',
                                     access_token TEXT COMMENT '存取權杖，為 JWT（含 exp）',
                                     refresh_token TEXT COMMENT '更新權杖，為 opaque（隨機字串）',
                                     refresh_token_expire_time DATETIME COMMENT '更新權杖過期時間', -- 因為 opaque token 無法自帶 exp，需額外欄位記錄 過期時間
