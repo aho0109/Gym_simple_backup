@@ -1,0 +1,37 @@
+package com.matsuzaka.gs_backend.service.impl;
+
+import com.matsuzaka.gs_backend.model.entity.PointLog;
+import com.matsuzaka.gs_backend.model.repository.PointLogRepository;
+import com.matsuzaka.gs_backend.service.PointLogService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class PointLogServiceImpl implements PointLogService {
+
+    @Autowired
+    private PointLogRepository pointLogRepository;
+
+    @Override
+    public List<PointLog> findAll() {
+        return pointLogRepository.findAll();
+    }
+
+    @Override
+    public Optional<PointLog> findById(Long id) {
+        return pointLogRepository.findById(id);
+    }
+
+    @Override
+    public PointLog save(PointLog pointLog) {
+        return pointLogRepository.save(pointLog);
+    }
+
+    @Override
+    public void deleteById(Long id) {
+        pointLogRepository.deleteById(id);
+    }
+}

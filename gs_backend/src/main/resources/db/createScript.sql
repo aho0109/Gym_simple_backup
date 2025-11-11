@@ -11,6 +11,19 @@ CREATE DATABASE IF NOT EXISTS SportsCenterDB
 
 USE SportsCenterDB;
 
+DROP TABLE IF EXISTS point_log;
+DROP TABLE IF EXISTS entry_log;
+DROP TABLE IF EXISTS qr_info;
+DROP TABLE IF EXISTS scanner;
+DROP TABLE IF EXISTS purchased_ticket;
+DROP TABLE IF EXISTS payment;
+DROP TABLE IF EXISTS ticket_order;
+DROP TABLE IF EXISTS ticket_plan;
+DROP TABLE IF EXISTS reward_rate;
+DROP TABLE IF EXISTS point_account;
+DROP TABLE IF EXISTS user_oauth_binding;
+DROP TABLE IF EXISTS refresh_token;
+DROP TABLE IF EXISTS member;
 
 -- ============================================
 -- 1. 會員表
@@ -75,7 +88,7 @@ CREATE TABLE refresh_token (
 
 
 -- ============================================
--- 3. OAuth 綁定表，包含對平台互動的安全
+-- 3. OAuth 綁定表，包含對綁定之平台互動的安全
 -- ============================================
 -- 限定一個會員只能綁定一種社交帳號，且該種社交帳號也只能有一個（合約關係應該是「一人一約」，也能防止濫用）
 CREATE TABLE user_oauth_binding (
@@ -175,7 +188,7 @@ CREATE TABLE ticket_order (
                          ticket_plan_id BIGINT NOT NULL COMMENT '票券方案ID',
                          origin_price INT NOT NULL COMMENT '原價快照，複製自當下的 ticket_plan.price',
 
-                         reward_rate_id INT NOT NULL COMMENT '比率ID',
+                         reward_rate_id BIGINT NOT NULL COMMENT '比率ID',
                          original_reward_rate_value DECIMAL(10,1) NOT NULL COMMENT '比率快照，複製自當下的 ticket_plan.reward_rate_id',
 
                          point_redeemed INT NOT NULL DEFAULT 0 COMMENT '折抵的點數（取整數部分使用，剩餘小數點留在 balance）',
