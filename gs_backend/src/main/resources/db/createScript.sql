@@ -166,7 +166,8 @@ CREATE TABLE ticket_plan (
 -- ============================================
 -- 7. 訂單表
 -- ============================================
--- 訂單成立前，需在後端先檢查會員目前是否已有同一設施的有效票券（expire_date >= CURRENT_DATE）
+-- 訂單成立前，需先後端檢查同一會員、同一設施，是否已有 pending 狀態的訂單
+-- 訂單成立前，需先後端檢查會員目前是否已有同一設施的有效票券（expire_date >= CURRENT_DATE）
 CREATE TABLE ticket_order (
                          id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '訂單ID',
                          member_id BIGINT NOT NULL COMMENT '會員ID',
@@ -182,9 +183,11 @@ CREATE TABLE ticket_order (
 
                          point_reward DECIMAL(10,1) NOT NULL DEFAULT 0.0 COMMENT '購買回饋點數 = original_price * reward_rate.value',
 
-
+                         facility ENUM('GYM', 'SWIM') NOT NULL COMMENT '場域類型（冗餘欄位，方便查詢 + 配合 UNIQUE 設計來避免對同設施有兩份以上的 pending ticket_order）',
                          status ENUM('PENDING', 'PAID', 'CANCELLED', 'REFUNDED') NOT NULL DEFAULT 'PENDING' COMMENT '訂單狀態',
+                         is_pending TINYINT(1) GENERATED ALWAYS AS (IF(status = 'PENDING', 1, NULL)) VIRTUAL COMMENT '僅在 status=pending 時為 1，其他為 NULL，便於建立只對 pending 生效的唯一性約束',
 
+                         expire_time DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP + INTERVAL 15 MINUTE) COMMENT '訂單過期時間（建立後15分鐘內未付款則自動取消）',
                          created_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '建立時間',
                          updated_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新時間',
 
@@ -192,6 +195,9 @@ CREATE TABLE ticket_order (
                          FOREIGN KEY (member_id) REFERENCES member(id),
                          FOREIGN KEY (ticket_plan_id) REFERENCES ticket_plan(id),
                          FOREIGN KEY (reward_rate_id) REFERENCES reward_rate(id),
+
+                         -- ⭐ 關鍵約束：同一會員、同一設施，在 pending 狀態下只能有一筆訂單
+                         UNIQUE KEY uk_member_facility_pending (member_id, facility, is_pending) COMMENT '確保同設施在 pending 狀態下只有一筆訂單',
 
                          -- 索引
                          INDEX idx_member_status (member_id, status),
@@ -239,7 +245,7 @@ CREATE TABLE purchased_ticket (
                                   start_date DATE NOT NULL COMMENT '生效日期（購買當下即生效）',
                                   expire_date DATE NOT NULL COMMENT '到期日期 = start_date + ticket_plan.period',
                                   status ENUM('INACTIVE', 'ACTIVE', 'EXPIRED', 'CANCELLED') NOT NULL DEFAULT 'ACTIVE' COMMENT '票券狀態（購買後即為active）',
-                                  -- 新欄位：只在 status='active' 時為 1，其他為 NULL，便於建立只對 active 生效的唯一性約束||廢棄，直接後端在訂單成立前檢查就好
+                                  -- 新欄位：只在 status='active' 時為 1，其他為 NULL，便於建立只對 active 生效的唯一性約束||廢棄，在這邊約束已沒啥意義，直接後端在訂單成立前檢查就好
                                   -- is_actived TINYINT(1) GENERATED ALWAYS AS (CASE WHEN status='active' THEN 1 ELSE NULL END) VIRTUAL,
 
                                   -- 外鍵約束
@@ -247,7 +253,7 @@ CREATE TABLE purchased_ticket (
                                   FOREIGN KEY (member_id) REFERENCES member(id),
                                   FOREIGN KEY (ticket_plan_id) REFERENCES ticket_plan(id),
 
-                                  -- ⭐ 關鍵約束：同一會員、同一設施，只能有一張 active 的票
+                                  -- ⭐ 關鍵約束：同一會員、同一設施，只能有一張 active 的票||廢棄，在這邊約束已沒啥意義
 #                                   UNIQUE KEY uk_member_facility_active (member_id, facility, is_actived)
 #                                       COMMENT '確保同設施只有一張有效票',
 
@@ -373,9 +379,15 @@ CREATE TABLE point_log (
 
 
 
--- 排程器（Scheduler）- 處理「狀態的即時性」 (你提的)
--- 職責： 每天凌晨（例如 00:01）執行，負責「清理」過期的票券。
+-- 排程器（Scheduler）- 處理「狀態的即時性」
+-- 時機：每天凌晨（例如 00:01）執行
+-- 職責：負責「清理」過期的票券。
 # UPDATE purchased_ticket
 # SET status = 'EXPIRED'
 # WHERE expire_date < CURRENT_DATE
 #   AND status = 'ACTIVE';
+
+-- 排程器（Scheduler）
+-- 時機：例如每 5 分鐘執行一次
+-- 職責：當使用者建立 PENDING 訂單但 15 分鐘內未付款，排程器會將其設為 CANCELLED。這會導致 is_pending 欄位變為 NULL，「鎖」被自動釋放，該使用者才能重新購買。
+-- UPDATE ticket_order SET status = 'CANCELLED' WHERE status = 'PENDING' AND order_expire_time < NOW();

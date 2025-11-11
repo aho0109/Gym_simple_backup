@@ -4,8 +4,8 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.annotations.*;
+import org.hibernate.generator.EventType;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -46,9 +46,26 @@ public class TicketOrder {
     @Column(nullable = false, precision = 10, scale = 1)
     private BigDecimal pointReward;
 
+    // 使用外部 Enum 類別 Facility
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Facility facility;
+
+    // 使用內部 Enum 類別 Status
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Status status = Status.PENDING;
+
+    // Formula 的真正用途是：當你的資料庫沒有 is_pending 欄位，而你想在 Java 實體中「憑空」創造一個衍生的、唯讀的屬性時。
+    // 這是 Hibernate 的虛擬計算欄位，不在資料庫中存儲值，每次查詢時動態計算。適合純粹的應用層邏輯，避免額外存儲空間。
+    //@Formula("CASE WHEN status='PENDING' THEN 1 ELSE NULL END")
+    //@Column(name = "is_pending", insertable = false, updatable = false)
+    //private Integer isPending;
+
+    // 依賴資料庫觸發器或計算欄位生成值，欄位會在每次載入時更新。適合資料庫層面處理的場景，但需要確保資料庫支援。
+    @Column(name = "is_pending", insertable = false, updatable = false)
+    @Generated(event = {EventType.INSERT, EventType.UPDATE}) // 這是 Hibernate 註解
+    private Boolean isPending; // 注意，這裡使用 Boolean 不是 boolean，因為資料庫回傳 1 或 NULL，要能處理 null 值
 
     @CreationTimestamp
     private LocalDateTime createdTime;
