@@ -42,7 +42,7 @@ CREATE TABLE member (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='會員表';
 
 -- ============================================
--- 1.5. Refresh Token 表（僅儲存 Refresh Token）
+-- 2. Refresh Token 表（僅儲存 Refresh Token），用於運動中心本身的登入安全
 -- ============================================
 -- Access Token 仍是無狀態的 JWT 包裝（不儲存），短效
 -- 只儲存 Refresh Token（用於換發新的 Access Token），長效
@@ -55,12 +55,12 @@ CREATE TABLE refresh_token (
                                token VARCHAR(255) NOT NULL COMMENT 'Refresh Token（opaque token，隨機字串）', -- 先不再 hash
 
                                -- 時間資訊
-                               issued_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '發行時間',
-                               expire_at DATETIME NOT NULL COMMENT '過期時間',
+                               issued_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '發行時間',
+                               expire_time DATETIME NOT NULL COMMENT '過期時間',
 
                                -- 狀態（只記錄是否被撤銷）
                                is_revoked BOOLEAN NOT NULL DEFAULT FALSE COMMENT '是否已撤銷',
-                               revoked_at DATETIME COMMENT '撤銷時間',
+                               revoked_time DATETIME COMMENT '撤銷時間',
 
                                -- 外鍵約束
                                FOREIGN KEY (member_id) REFERENCES member(id) ON DELETE CASCADE,
@@ -70,13 +70,12 @@ CREATE TABLE refresh_token (
 
                                -- 索引
                                INDEX idx_member (member_id),
-                               INDEX idx_expire (expire_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-    COMMENT='Refresh Token 表（不儲存 Access Token，保持無狀態）';
+                               INDEX idx_expire (expire_time)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Refresh Token 表（不儲存 Access Token，保持無狀態）';
 
 
 -- ============================================
--- 2. OAuth 綁定表
+-- 3. OAuth 綁定表，包含對平台互動的安全
 -- ============================================
 -- 限定一個會員只能綁定一種社交帳號，且該種社交帳號也只能有一個（合約關係應該是「一人一約」，也能防止濫用）
 CREATE TABLE user_oauth_binding (
@@ -104,7 +103,7 @@ CREATE TABLE user_oauth_binding (
 
 
 -- ============================================
--- 3. 點數帳戶表
+-- 4. 點數帳戶表
 -- ============================================
 CREATE TABLE point_account (
                                id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '點數帳戶ID',
@@ -124,7 +123,7 @@ CREATE TABLE point_account (
 
 
 -- ============================================
--- 4. 回饋比率設定表
+-- 5. 回饋比率設定表
 -- ============================================
 CREATE TABLE reward_rate (
                              id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '回饋比率ID',
@@ -142,7 +141,7 @@ CREATE TABLE reward_rate (
 
 
 -- ============================================
--- 5. 票券方案表
+-- 6. 票券方案表
 -- ============================================
 CREATE TABLE ticket_plan (
                              id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '票券方案ID',
@@ -165,7 +164,7 @@ CREATE TABLE ticket_plan (
 
 
 -- ============================================
--- 6. 訂單表
+-- 7. 訂單表
 -- ============================================
 -- 訂單成立前，需在後端先檢查會員目前是否已有同一設施的有效票券（expire_date >= CURRENT_DATE）
 CREATE TABLE ticket_order (
@@ -199,7 +198,7 @@ CREATE TABLE ticket_order (
 
 
 -- ============================================
--- 7. 支付表
+-- 8. 支付表
 -- ============================================
 CREATE TABLE payment (
                          id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '支付ID',
@@ -225,7 +224,7 @@ CREATE TABLE payment (
 
 
 -- ============================================
--- 8. 已購票券表
+-- 9. 已購票券表
 -- ============================================
 CREATE TABLE purchased_ticket (
                                   id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '票券ID',
@@ -257,7 +256,7 @@ CREATE TABLE purchased_ticket (
 
 
 -- ============================================
--- 9. 掃描器設備表
+-- 10. 掃描器設備表
 -- ============================================
 CREATE TABLE scanner (
                          id VARCHAR(50) PRIMARY KEY COMMENT '掃描器ID，例如：gym_entry_001、swim_exit_002',
@@ -272,7 +271,7 @@ CREATE TABLE scanner (
 
 
 -- ============================================
--- 10. 出入場 QR Code 資訊表
+-- 11. 出入場 QR Code 資訊表
 -- ============================================
 CREATE TABLE qr_info (
                                id VARCHAR(36) PRIMARY KEY COMMENT 'UUID，作為一次性 QR Code 的 token',
@@ -292,7 +291,7 @@ CREATE TABLE qr_info (
 
 
 -- ============================================
--- 11. 入場記錄表
+-- 12. 入場記錄表
 -- ============================================
 CREATE TABLE entry_log (
                            id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '入場記錄ID',
@@ -326,7 +325,7 @@ CREATE TABLE entry_log (
 
 
 -- ============================================
--- 12. 點數異動記錄表
+-- 13. 點數異動記錄表
 -- ============================================
 CREATE TABLE point_log (
                            id VARCHAR(36) PRIMARY KEY COMMENT 'UUID，同時作為給中央平台的 reference_id（冪等鍵）',
