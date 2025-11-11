@@ -36,6 +36,10 @@ public class Member {
     @Column(nullable = false, length = 20)
     private Role role;
 
+    // @CreationTimestamp 會在實體首次持久化到資料庫時自動設置 createdTime
+    // 因此在 service 或 controller 中通常不需要手動設定此欄位
+    // 可以省去一行程式碼（例如 ticketOrder.setCreatedTime(LocalDateTime.now())）
+    // 如果有特殊需求（如自訂時間），則需手動處理。
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdTime;

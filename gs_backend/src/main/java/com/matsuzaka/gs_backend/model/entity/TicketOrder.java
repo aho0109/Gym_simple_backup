@@ -67,6 +67,9 @@ public class TicketOrder {
     @Generated(event = {EventType.INSERT, EventType.UPDATE}) // 這是 Hibernate 註解
     private Boolean isPending; // 注意，這裡使用 Boolean 不是 boolean，因為資料庫回傳 1 或 NULL，要能處理 null 值
 
+    @Column(name = "expire_time", nullable = false)
+    private LocalDateTime expireTime;
+
     @CreationTimestamp
     private LocalDateTime createdTime;
 

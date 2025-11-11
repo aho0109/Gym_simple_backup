@@ -187,7 +187,7 @@ CREATE TABLE ticket_order (
                          status ENUM('PENDING', 'PAID', 'CANCELLED', 'REFUNDED') NOT NULL DEFAULT 'PENDING' COMMENT '訂單狀態',
                          is_pending TINYINT(1) GENERATED ALWAYS AS (IF(status = 'PENDING', 1, NULL)) VIRTUAL COMMENT '僅在 status=pending 時為 1，其他為 NULL，便於建立只對 pending 生效的唯一性約束',
 
-                         expire_time DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP + INTERVAL 15 MINUTE) COMMENT '訂單過期時間（建立後15分鐘內未付款則自動取消）',
+                         expire_time DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP + INTERVAL 15 MINUTE) COMMENT '訂單過期時間（建立後15分鐘內未付款則自動取消）', -- 但某些 MySQL 版本可能不支援此語法，保險起見應用層還是要負責設定
                          created_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '建立時間',
                          updated_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新時間',
 
