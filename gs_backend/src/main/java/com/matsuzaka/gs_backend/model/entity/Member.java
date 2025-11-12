@@ -52,7 +52,8 @@ public class Member {
     // 注意兩點：
     // 實體欄位使用原始型別 boolean 並給預設值 true，在 persist 時會寫入資料庫為 1（true）。
     // 若希望資料庫層也有預設值（CREATE TABLE 時生效），可以在 @Column 加上 columnDefinition = "BOOLEAN DEFAULT TRUE"。否則 DB 的 DEFAULT 只會在 INSERT 未提供該欄位時生效，而 JPA 通常會帶入實體的欄位值。
-    @Column(nullable = false, columnDefinition = "BOOLEAN DEFAULT TRUE")
+    /* TODO columnDefinition 功能確認 */
+    @Column(nullable = false)
     private boolean isEnabled = true;
 
     public enum Role {
