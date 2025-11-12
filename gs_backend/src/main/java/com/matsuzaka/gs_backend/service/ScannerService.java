@@ -9,4 +9,6 @@ public interface ScannerService {
     Optional<Scanner> findById(Long id);
     Scanner save(Scanner scanner);
     void deleteById(Long id);
+
+    ScanResponse handleScan(ScanRequest request);
 }

@@ -98,10 +98,10 @@
         </dependency>
 
         <!-- spring security ，另外還有security-test，若要使用需另外添加-->
-<!--        <dependency>-->
-<!--            <groupId>org.springframework.boot</groupId>-->
-<!--            <artifactId>spring-boot-starter-security</artifactId>-->
-<!--        </dependency>-->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
 
         <!-- JWT ，來自星數最多的 jjwt -->
         <dependency>

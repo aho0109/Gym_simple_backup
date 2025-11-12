@@ -48,6 +48,13 @@ public class Member {
     @Column(nullable = false)
     private LocalDateTime updatedTime;
 
+    // MySQL 中 BOOLEAN 在實際儲存層通常是 TINYINT(1)（或在某些組態下為 BIT(1)），會以 0/1 表示。Hibernate / JPA 會自動做對應，通常不需要手動轉換。
+    // 注意兩點：
+    // 實體欄位使用原始型別 boolean 並給預設值 true，在 persist 時會寫入資料庫為 1（true）。
+    // 若希望資料庫層也有預設值（CREATE TABLE 時生效），可以在 @Column 加上 columnDefinition = "BOOLEAN DEFAULT TRUE"。否則 DB 的 DEFAULT 只會在 INSERT 未提供該欄位時生效，而 JPA 通常會帶入實體的欄位值。
+    @Column(nullable = false, columnDefinition = "BOOLEAN DEFAULT TRUE")
+    private boolean isEnabled = true;
+
     public enum Role {
         ROLE_USER,
         ROLE_ADMIN
