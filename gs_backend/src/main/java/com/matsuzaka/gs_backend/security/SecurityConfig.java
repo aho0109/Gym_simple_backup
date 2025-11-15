@@ -1,4 +1,4 @@
-package com.matsuzaka.gs_backend.config;
+package com.matsuzaka.gs_backend.security;
 
 // (你稍後還需要 JwtAuthFilter 和 UserDetailsService 的 import)
 
@@ -10,6 +10,7 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -19,13 +20,23 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableMethodSecurity // 啟用 @PreAuthorize 等方法級別的安全註解
 public class SecurityConfig {
 
-    // 稍後我們會在這裡注入 JWT 過濾器 (JwtAuthFilter)
-    // @Autowired
-    // private JwtAuthFilter jwtAuthFilter;
+    // (下一步我們會建立 JwtAuthFilter)
+    // private final JwtAuthFilter jwtAuthFilter;
 
-    // 稍後我們會在這裡注入 UserDetailsService
-    // @Autowired
-    // private UserDetailsService userDetailsService;
+    // (來自 UserDetailsServiceImpl)
+    private final UserDetailsService userDetailsService;
+
+    /**
+     * 最佳實踐：使用建構子注入 (Constructor Injection)
+     * Spring 會自動將 JwtAuthFilter 和 UserDetailsService 的 Bean 注入進來。
+     */
+    public SecurityConfig(
+            // JwtAuthFilter jwtAuthFilter,  // (下一步才會取消註解)
+            UserDetailsService userDetailsService
+    ) {
+        // this.jwtAuthFilter = jwtAuthFilter;
+        this.userDetailsService = userDetailsService;
+    }
 
     /**
      * 核心：定義 PasswordEncoder (密碼加密器)
@@ -40,7 +51,14 @@ public class SecurityConfig {
     /**
      * 核心：定義 AuthenticationManager (身份驗證管理器)
      * 在 AuthController 的 /login 端點會用到它來驗證使用者。
+     * 這是 Spring Security 執行身份驗證的「膠水」
+     * 它會使用你自訂的 UserDetailsService (抓取會員)
+     * 和你定義的 PasswordEncoder (比對密碼)
      */
+    // SecurityFilterChain 中請求的認證流程會自動透過 AuthenticationConfiguration 提供的 AuthenticationManager，
+    // 因此在某些情況下即使不顯式宣告 AuthenticationManager bean，Spring 仍能從現有的 AuthenticationProvider 或 UserDetailsService 自動組裝出一個管理器。
+    // 但明確宣告 AuthenticationManager，可以在其他需要直接呼叫（例如 /login endpoint）時明確注入，避免自動配置帶來的不確定性，也方便未來自訂更多認證流程或替換 AuthenticationProvider。
+    // Spring Security 6.x 之後，官方建議只註冊 AuthenticationManager bean 即可，即便會用到 OAuth2 或其他認證方式。
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration authConfig) throws Exception {
         return authConfig.getAuthenticationManager();
@@ -59,19 +77,13 @@ public class SecurityConfig {
 
                 // 2. 定義 API 的授權規則
                 .authorizeHttpRequests(authz -> authz
-                        // 允許我們設計的四個「認證」API 被公開訪問
-                        .antMatchers(
+                        .requestMatchers(
                                 "/api/v1/auth/register",
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/refresh",
-                                "/api/v1/auth/logout" // 登出本身可能需要 token，但請求體中會帶 refresh token
+                                "/api/v1/auth/logout"
                         ).permitAll()
-
-                        // (可選) 允許 Swagger / API 文件
-                        .antMatchers("/v3/api-docs/**", "/swagger-ui/**").permitAll()
-
-                        // 除了上述被 "permitAll" 的路徑外，「所有其他」的請求
-                        // 都必須經過身份驗證（即 header 中必須有合法的 Access Token）
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**").permitAll()
                         .anyRequest().authenticated()
                 )
 
