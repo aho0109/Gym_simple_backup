@@ -15,6 +15,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
+import javax.crypto.SecretKey;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -88,7 +89,6 @@ public class JwtService {
                 .expiration(new Date(System.currentTimeMillis() + expiration))
                 // .signWith(getSigningKey(), SignatureAlgorithm.HS512) // 明確指定使用 HS512 簽名
                 .signWith(getSigningKey())
-                // 讓 JJWT 自動從傳入的 Key 推斷演算法
                 // signWith 接收的是用於簽名的原始密鑰（未簽名的），JJWT 會根據密鑰類型自動推斷並應用相應的演算法（如 HMAC-SHA256），然後進行簽名。
                 .compact();
     }
@@ -101,12 +101,16 @@ public class JwtService {
 
     // 解析 Token 並獲取所有的 Claims
     private Claims extractAllClaims(String token) {
-        return Jwts.parserBuilder()
-                .setSigningKey(getSigningKey())
+        return Jwts.parser()
+                //.setSigningKey(getSigningKeyAfter64())
+                .verifyWith((SecretKey) getSigningKeyAfter64())
                 .build()
-                .parseClaimsJws(token)
+                .(token)
                 .getBody();
     }
+    // 因為你簽名是用 HMAC（對稱金鑰），所以 verifyWith() 需要 SecretKey。
+    // publicKey 只用在 RSA/ECDSA（非對稱）簽名。
+    // 不能直接用 Key 因為那個過於泛，JJWT 的 builder 會要求具體型別。
 
 
     // 前提知識
@@ -125,17 +129,21 @@ public class JwtService {
     // base64 編碼後的密鑰通常比原始二進制密鑰長，這是因為 Base64 編碼會將每 3 個字節轉換為 4 個可打印字符。
     // 具體來說，Base64 編碼會增加約 33% 的長度。因此，為了確保解碼後的密鑰長度足夠，存儲在 application.properties 中的 Base64 編碼密鑰需要更長一些
 
-    // 獲取簽名密鑰
+    /**
+     * 獲取簽名和密鑰
+     * @return Key (這是個密鑰物件，用於 JWT 簽名，包含了密鑰和指派的加密方式）
+     */
+    // 使用 Raw Bytes 經過 base64 編碼後 ver.
     // 使用 Base64 編碼碼後的密鑰，在這裡解碼回二進制形式
     private Key getSigningKeyAfter64() {
         byte[] keyBytes = Decoders.BASE64.decode(jwtSecretKey);
         return Keys.hmacShaKeyFor(keyBytes);
     }
-    // 在 JWT 實現中，密鑰通常是二進制數據（如隨機生成的字節數組），但 application.properties 文件只能存儲文本字符串。
+    // 在 JWT 實現中，密鑰原始樣貌通常是二進制數據（如隨機生成的字節數組），但 application.properties 文件只能存儲文本字符串。
     // 因此，密鑰經常先進行 Base64 編碼後存儲在配置中，然後在代碼中解碼回二進制形式以供 Keys.hmacShaKeyFor() 使用。
     // 這確保了密鑰的安全存儲和正確的加密操作，避免直接處理原始二進制數據導致的編碼問題。
 
-    // 直接使用字串的字節陣列作為密鑰
+    // 直接使用字串 ver.
     private Key getSigningKeyOrig() {
         byte[] keyBytes = jwtSecretKey.getBytes();
         return Keys.hmacShaKeyFor(keyBytes);
