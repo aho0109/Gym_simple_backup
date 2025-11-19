@@ -59,6 +59,7 @@ public class Member {
     /* TODO columnDefinition 功能確認 */
     @Column(nullable = false, insertable = false, updatable = true) // updatable 預設 true，可省略
     private boolean isEnabled;
+    // 若 entity 欄位命名為 isEnabled，JavaBean 命名慣例問題：編譯器會產生 isEnabled() / setEnabled(...) 這類方法，不是 get/set 的標準命名。
 
     public enum Role {
         ROLE_USER,

@@ -3,9 +3,6 @@ package com.matsuzaka.gs_backend.security;
 import com.matsuzaka.gs_backend.model.entity.Member;
 import com.matsuzaka.gs_backend.model.repository.MemberRepository;
 import org.springframework.security.authentication.DisabledException;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -74,6 +71,6 @@ public class MyUDServiceImpl implements UserDetailsService {
         //      不會做任何前綴處理。
         //      最後實際加入的權限字串是 ROLE_ADMIN。
         // 這會影響授權判斷：例如 hasRole("ADMIN") 會檢查是否有 ROLE_ADMIN，而 hasAuthority("ROLE_ADMIN") 則檢查是否有該精確字串。若用 authorities("ADMIN") 則加入的是 ADMIN（不會自動加 ROLE_）。同時呼叫 authorities(...) 與 roles(...) 會造成重複（例如同時有 ADMIN 與 ROLE_ADMIN）。
-    }
+
 
 }
