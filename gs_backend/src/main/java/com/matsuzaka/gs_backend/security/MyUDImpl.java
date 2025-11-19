@@ -51,5 +51,26 @@ public class MyUDImpl implements UserDetails {
         return member.getEmail();
     }
 
+    // 以下四個布林值，如果你資料庫沒有對應欄位，預設回傳 true
+    // 如果你有做「黑名單」或「帳號啟用」功能，就在這裡判斷
+    @Override
+    public boolean isAccountNonExpired() {
+        return true;
+    }
+
+    @Override
+    public boolean isAccountNonLocked() {
+        return true;
+    }
+
+    @Override
+    public boolean isCredentialsNonExpired() {
+        return true;
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return true; // 如果你有 userEntity.isActive() 就在這回傳
+    }
 
 }

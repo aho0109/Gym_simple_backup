@@ -42,6 +42,10 @@ public class Member {
     // 如果有特殊需求（如自訂時間），則需手動處理。
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
+    // updatable = false 是一種防呆（防誤改）措施。
+    // 會讓 JPA/Hibernate 在 UPDATE SQL 中忽略該欄位，避免 ORM 在更新實體時改寫資料庫中的 createdTime。
+    // 與 @CreationTimestamp 搭配：@CreationTimestamp 在 insert 時填值，updatable = false 確保之後不被 ORM 更新。
+    // 但注意，這些都是 ORM 層面的行為，若在 repository 層撰寫原生 SQL，仍需自行注意不要更新該欄位。
     private LocalDateTime createdTime;
 
     @UpdateTimestamp
@@ -53,8 +57,8 @@ public class Member {
     // 實體欄位使用原始型別 boolean 並給預設值 true，在 persist 時會寫入資料庫為 1（true）。
     // 若希望資料庫層也有預設值（CREATE TABLE 時生效），可以在 @Column 加上 columnDefinition = "BOOLEAN DEFAULT TRUE"。否則 DB 的 DEFAULT 只會在 INSERT 未提供該欄位時生效，而 JPA 通常會帶入實體的欄位值。
     /* TODO columnDefinition 功能確認 */
-    @Column(nullable = false)
-    private boolean isEnabled = true;
+    @Column(nullable = false, insertable = false, updatable = true) // updatable 預設 true，可省略
+    private boolean isEnabled;
 
     public enum Role {
         ROLE_USER,
