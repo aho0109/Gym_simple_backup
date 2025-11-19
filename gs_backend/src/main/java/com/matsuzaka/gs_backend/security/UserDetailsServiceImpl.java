@@ -43,11 +43,16 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         // 3. 將你的 Member 實體 轉換成 Spring Security 認識的 UserDetails
         // (我們使用 Spring Security 內建的 User 物件)
         return User.builder()
-                .username(member.getEmail())
+                .username(member.getEmail()) // 重要，我們自定義用 email 當 username
                 .password(member.getPassword()) // 資料庫中儲存的「已加密」密碼
-                .authorities(member.getRole().toString())
-                .roles(member.getRole().toString())
+                .authorities(member.getRole().toString()) // 把你傳的字串當作 GrantedAuthority 原樣加入，不會自動加前綴。
+                .roles(member.getRole().toString()) // 會自動把傳入的角色字串加上 ROLE_ 前綴並加入 GrantedAuthority（底層也會呼叫 authorities）。
                 .build();
+        // 在 Spring Security 中「權限」指的是 GrantedAuthority，
+        // 也就是放在 Authentication.getAuthorities() 裡的一組字串，
+        // 授權機制（像是 AccessDecisionVoter、hasRole/hasAuthority、方法保護等）會比對這組字串來決定是否允許存取。
+        // roles("ADMIN") 的「加入為權限」意思是：把傳入的 ADMIN 轉成一個 GrantedAuthority 並放進 UserDetails 的 authorities 集合，且會自動加上 ROLE_ 前綴，最後實際加入的權限字串是 ROLE_ADMIN。
+        // 這會影響授權判斷：例如 hasRole("ADMIN") 會檢查是否有 ROLE_ADMIN，而 hasAuthority("ROLE_ADMIN") 則檢查是否有該精確字串。若用 authorities("ADMIN") 則加入的是 ADMIN（不會自動加 ROLE_）。同時呼叫 authorities(...) 與 roles(...) 會造成重複（例如同時有 ADMIN 與 ROLE_ADMIN）。
     }
 
 }

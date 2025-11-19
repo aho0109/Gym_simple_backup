@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+// 處理 Access Token 的生成與驗證
 @Service
 public class JwtService {
 
@@ -69,44 +70,57 @@ public class JwtService {
 
     // --- Private 輔助方法 ---
 
+    /**
+     * 檢查 Token 是否過期
+     */
     private boolean isTokenExpired(String token) {
         return extractExpiration(token).before(new Date());
     }
 
+    /**
+     * 從 Token 中提取過期時間
+     */
     private Date extractExpiration(String token) {
         return extractClaim(token, Claims::getExpiration);
     }
 
+    /**
+     * 建立 Token
+     */
     private String buildToken(Map<String, Object> extraClaims, UserDetails userDetails, long expiration) {
         return Jwts.builder()
-                // .setClaims(extraClaims) // 設置額外的 claims (例如 roles)
-                .claims(extraClaims)
-                // .setSubject(userDetails.getUsername()) // 將 email 設為 Subject
-                .subject(userDetails.getUsername())
-                // .setIssuedAt(new Date(System.currentTimeMillis())) // 設定發行時間
-                .issuedAt(new  Date(System.currentTimeMillis()))
-                // .setExpiration(new Date(System.currentTimeMillis() + expiration)) // 設定過期時間
-                .expiration(new Date(System.currentTimeMillis() + expiration))
-                // .signWith(getSigningKey(), SignatureAlgorithm.HS512) // 明確指定使用 HS512 簽名
-                .signWith(getSigningKey())
-                // signWith 接收的是用於簽名的原始密鑰（未簽名的），JJWT 會根據密鑰類型自動推斷並應用相應的演算法（如 HMAC-SHA256），然後進行簽名。
+                .claims(extraClaims)                                  // 設置額外的 claims (例如 roles)
+                .subject(userDetails.getUsername())                   // 將 email 設為 Subject
+                .issuedAt(new  Date(System.currentTimeMillis()))      // 設定發行時間
+                .expiration(new Date(System.currentTimeMillis() + expiration)) // 設定過期時間
+                // .signWith(getSigningKey(), SignatureAlgorithm.HS512)
+                .signWith(getSigningKeyOrig())         // 不明確指定演算法，而是透過 getSigningKeyOrig 方法返回的 Key 物件（內含密鑰、判斷後指定的演算法）來決定演算法。
                 .compact();
     }
 
-    // 從 Token 提取特定的 Claim
+    /**
+     * 從 Token 提取特定(額外，單個)的 Claim
+     */
+    // 泛型方法，可以根據傳入的 claimsResolver 函數來提取不同類型的 Claim。
+    // extractClaim 方法每次調用只能提取一個特定的 claim（數量為一），
+    // 但可以通過傳入的 claimsResolver 函數來指定要提取哪個 claim（例如，使用 Claims::getSubject 提取主題，或自定義函數提取其他 claim）。
+    // 用場景包括從 JWT token 中提取用戶名、角色、過期時間或其他自定義 claim，以進行驗證或業務邏輯處理。
     public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
         final Claims claims = extractAllClaims(token);
         return claimsResolver.apply(claims);
     }
 
-    // 解析 Token 並獲取所有的 Claims
+    //
+    /**
+     * 解析 Token 並獲取所有的 Claims
+     */
     private Claims extractAllClaims(String token) {
         return Jwts.parser()
                 //.setSigningKey(getSigningKeyAfter64())
                 .verifyWith((SecretKey) getSigningKeyAfter64())
                 .build()
-                .(token)
-                .getBody();
+                .parseSignedClaims(token)
+                .getPayload();
     }
     // 因為你簽名是用 HMAC（對稱金鑰），所以 verifyWith() 需要 SecretKey。
     // publicKey 只用在 RSA/ECDSA（非對稱）簽名。
