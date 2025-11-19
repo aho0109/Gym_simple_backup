@@ -7,11 +7,27 @@ UserDetails（介面）
 
 UserDetailsService 實作的 loadUserByUsername 方法，其回傳值型別必須是 UserDetails
 
-UserDetails 需實作以下方法：
-- getUsername(): 回傳使用者名稱
-- getPassword(): 回傳使用者密碼
+UserDetails 有三個必須實作的方法（其餘方法皆有預設實作，有需求可自行覆寫）：
 - getAuthorities(): 回傳使用者的權限集合
-- isAccountNonExpired(): 帳號是否未過期
-- isAccountNonLocked(): 帳號是否未鎖定
-- isCredentialsNonExpired(): 憑證是否未過期
-- isEnabled(): 帳號是否啟用
+- getPassword(): 回傳使用者的密碼
+- getUsername(): 回傳使用者的帳號
+
+public interface UserDetails extends Serializable {
+
+    Collection<? extends GrantedAuthority> getAuthorities();
+    String getPassword();
+    String getUsername();
+
+    default boolean isAccountNonExpired() {
+        return true;
+    }
+    default boolean isAccountNonLocked() {
+        return true;
+    }
+    default boolean isCredentialsNonExpired() {
+        return true;
+    }
+    default boolean isEnabled() {
+        return true;
+    }
+}

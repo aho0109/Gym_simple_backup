@@ -2,6 +2,7 @@ package com.matsuzaka.gs_backend.security;
 
 import com.matsuzaka.gs_backend.model.entity.Member;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
@@ -15,25 +16,40 @@ public class MyUDImpl implements UserDetails {
 
     // 包裝你的 Member 實體，
     // 是 組合 (Composition) 關係，取代 繼承 (Inheritance)
-    final Member member;
+    private final Member member;
+
+    // 把權限與實體分開存，提升效能
+    private final Collection<? extends GrantedAuthority> authorities;
 
     public MyUDImpl(Member member) {
         this.member = member;
+        this.authorities = List.of(new SimpleGrantedAuthority(member.getRole().toString()));
     }
 
 
+    // --- 以下是 UserDetails 介面要求的方法 ---
+
+    /**
+     * 返回使用者的權限 (角色)
+     */
+    // UserDetails 應該是「快照」
+    // MyUDImpl 代表的是驗證當下那一刻的使用者狀態
+    // 若有權限變更應透過 CRUD service 更新資料庫 → 使用者重新登入或強制刷新 token 才生效
+    // 所以這裡僅單純回傳建構子時設定的權限集合，而非延遲查詢 authorities
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of();
+        return authorities;
     }
 
     @Override
     public String getPassword() {
-        return "";
+        return member.getPassword();
     }
 
     @Override
     public String getUsername() {
-        return "";
+        return member.getEmail();
     }
+
+
 }

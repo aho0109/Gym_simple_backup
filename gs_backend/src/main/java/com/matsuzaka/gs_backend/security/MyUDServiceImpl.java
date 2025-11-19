@@ -21,12 +21,15 @@ public class MyUDServiceImpl implements UserDetailsService {
 
     /**
      * Spring Security 在需要驗證時，會呼叫此方法。
-     *
      * @param email (前端傳來的 username)
      */
     @Override
     @Transactional
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
+        // 建議把「資料查詢與狀態檢查」留在 MyUDServiceImpl（負責從 repository 載入與拋例外）
+        // 把「權限與 UserDetails 的行為」放到你自己的 MyUserDetails 裡
+
+        // 核心邏輯分三步驟：
 
         // 1. 從你的 member (表1) 查詢
         Member member = memberRepository.findByEmail(email)
@@ -40,19 +43,25 @@ public class MyUDServiceImpl implements UserDetailsService {
             // Spring Security 有更精確的 DisabledException
             // DisabledException 用於帳號被禁用的情況
             throw new DisabledException("此帳號已被停用");
-            GrantedAuthority grantedAuthority;
-            Authentication.getAuthorities();
         }
 
         // 3. 將你的 Member 實體 轉換成 Spring Security 認識的 UserDetails
+        return new MyUDImpl(member);
+    }
+
+
         // (我們使用 Spring Security 內建的 User 物件)
-        return User.builder()
-                .username(member.getEmail()) // 重要，我們自定義用 email 當 username
-                .password(member.getPassword()) // 資料庫中儲存的「已加密」密碼
-                .authorities(member.getRole().toString()) // 把你傳的字串當作 GrantedAuthority 原樣加入，不會自動加前綴。
-                //.roles(member.getRole().toString()) // 會自動把傳入的角色字串加上 ROLE_ 前綴並加入 GrantedAuthority（底層也會呼叫 authorities）。
-                .disabled(member.isEnabled()) // 帳號是否啟用 (true: 啟用, false: 停用)
-                .build();
+    /**
+     * 如果不自己實作 UserDetails，可以使用 Spring Security 提供的內建 User 類別
+     * 範例如下：
+     * return User.builder()
+     *                 .username(member.getEmail()) // 重要，我們自定義用 email 當 username
+     *                 .password(member.getPassword()) // 資料庫中儲存的「已加密」密碼
+     *                 .authorities(member.getRole().toString()) // 把你傳的字串當作 GrantedAuthority 原樣加入，不會自動加前綴。
+     *                 //.roles(member.getRole().toString()) // 會自動把傳入的角色字串加上 ROLE_ 前綴並加入 GrantedAuthority（底層也會呼叫 authorities）。
+     *                 .disabled(member.isEnabled()) // 帳號是否啟用 (true: 啟用, false: 停用)
+     *                 .build();
+     */
         // 在 Spring Security 中「權限」指的是 GrantedAuthority （的實作類）
         // 也就是放在 Authentication.getAuthorities() 裡的一組字串，
         // 授權機制（像是 AccessDecisionVoter、hasRole/hasAuthority、方法保護等）會比對這組字串來決定是否允許存取。
