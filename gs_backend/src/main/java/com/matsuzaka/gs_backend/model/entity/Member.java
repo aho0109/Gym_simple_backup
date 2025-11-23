@@ -9,6 +9,12 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+// 一直以來常寫的
+// @Column(nullable = false, length = 100, unique = true)
+// 這些屬性的主要目的都是當需要透過 JPA/Hibernate 自動生成資料表結構時使用
+// 如果已經有現成的資料表，這些屬性就不是必需的，也基本上不會在應用層，持久層作用
+
+
 @Entity
 @Table(name = "member")
 @Data // Lombok 會自動生成 getter、setter、toString、equals 和 hashCode 方法
