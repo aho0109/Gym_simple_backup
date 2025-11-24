@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.Optional;
 
 public interface TicketPlanService {
-    List<TicketPlan> findAll();
-    Optional<TicketPlan> findById(Long id);
+    List<TicketPlanResponse> findAll();
+    Optional<TicketPlanResponse> findById(Long id);
     TicketPlan save(TicketPlan ticketPlan);
     void deleteById(Long id);
 
@@ -19,5 +19,5 @@ public interface TicketPlanService {
     /**
      * 查詢當前登入會員擁有的票券
      */
-    List<PurchasedTicketResponse> getMyTickets();
+    //List<PurchasedTicketResponse> getMyTickets();
 }

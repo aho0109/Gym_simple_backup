@@ -32,13 +32,34 @@ public class TicketPlanServiceImpl implements TicketPlanService {
     }
 
     @Override
-    public List<TicketPlan> findAll() {
-        return ticketPlanRepository.findAll();
+    public List<TicketPlanResponse> findAll() {
+        return ticketPlanRepository.findAll().stream()
+                .map(plan -> {
+                    TicketPlanResponse res = new TicketPlanResponse();
+                    res.setId(plan.getId());
+                    res.setTitle(plan.getTitle());
+                    res.setPrice(plan.getPrice());
+                    res.setFacility(plan.getFacility().name());
+                    res.setPeriod(plan.getPeriod());
+                    res.setRewardRateValue(plan.getRewardRate().getValue());
+                    return res;
+                })
+                .collect(Collectors.toList());
     }
 
     @Override
-    public Optional<TicketPlan> findById(Long id) {
-        return ticketPlanRepository.findById(id);
+    public Optional<TicketPlanResponse> findById(Long id) {
+        return ticketPlanRepository.findById(id)
+                .map(plan -> {
+                    TicketPlanResponse res = new TicketPlanResponse();
+                    res.setId(plan.getId());
+                    res.setTitle(plan.getTitle());
+                    res.setPrice(plan.getPrice());
+                    res.setFacility(plan.getFacility().name());
+                    res.setPeriod(plan.getPeriod());
+                    res.setRewardRateValue(plan.getRewardRate().getValue());
+                    return res;
+                });
     }
 
     @Override
@@ -72,11 +93,11 @@ public class TicketPlanServiceImpl implements TicketPlanService {
                 .collect(Collectors.toList());
     }
 
-    @Override
+    /*@Override
     @Transactional(readOnly = true)
     public List<PurchasedTicketResponse> getMyTickets() {
         Member member = authService.getCurrentMember();
         // 實作查詢邏輯...
         return List.of(); // 暫時回傳空
-    }
+    }*/
 }

@@ -188,7 +188,7 @@ CREATE TABLE ticket_order (
                          ticket_plan_id BIGINT NOT NULL COMMENT '票券方案ID',
                          origin_price INT NOT NULL COMMENT '原價快照，複製自當下的 ticket_plan.price',
 
-                         reward_rate_id BIGINT NOT NULL COMMENT '比率ID',
+                         reward_rate_id BIGINT NOT NULL COMMENT '比率ID，複製自當下的 ticket_plan.reward_rate_id',
                          original_reward_rate_value DECIMAL(10,1) NOT NULL COMMENT '比率快照，複製自當下的 ticket_plan.reward_rate_id',
 
                          point_redeemed INT NOT NULL DEFAULT 0 COMMENT '折抵的點數（取整數部分使用，剩餘小數點留在 balance）',

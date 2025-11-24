@@ -16,6 +16,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
@@ -107,17 +108,26 @@ public class TicketOrderServiceImpl implements TicketOrderService {
 
             // --- 價格，比率 快照 ---
             order.setOriginPrice(plan.getPrice());
-            order.setRewardRate(plan.getRewardRate()); // 注意：這樣就同時存了 ID 和 Value
+            order.setRewardRate(plan.getRewardRate());
             order.setOriginalRewardRateValue(plan.getRewardRate().getValue());
 
             // --- 計算初始金額 ---
-            order.setPointRedeemed(0); // 暫不處理點數折抵
-            order.setFinalAmount(plan.getPrice()); // 預設實付 = 原價
+            /* TODO:處理點數折抵 */
+            // 折抵的點數（取整數部分使用，剩餘小數點留在 balance）
+            // int pointRedeemed = request.getPointRedeemed() != null ? request.getPointRedeemed() : 0;
+            order.setPointRedeemed(0);
+            order.setFinalAmount(plan.getPrice() /*- pointRedeemed*/);
 
             // --- 計算預期回饋點數 ---
-            // logic: price * rate
+            // point_reward DECIMAL(10,1)
+            // logic: original_price * reward_rate.value
             // 注意：這裡是用 BigDecimal 運算
-            // order.setPointReward(...);
+            order.setPointReward(
+                    calculatePointReward(
+                            plan.getPrice(), // 原價
+                            plan.getRewardRate().getValue() // 回饋率
+                    )
+            );
 
             // --- 狀態設定 ---
             order.setStatus(TicketOrder.Status.PENDING);
@@ -146,5 +156,13 @@ public class TicketOrderServiceImpl implements TicketOrderService {
             // 這代表在極短時間內，有另一個 Thread 已經先 INSERT 成功了
             throw new RuntimeException("您已有一筆待付款訂單，請勿重複操作。");
         }
+    }
+
+    // --- Private Helper Methods ---
+
+    // 點數回饋計算
+    private BigDecimal calculatePointReward(int origPrice, BigDecimal rewardRate) {
+        BigDecimal price = BigDecimal.valueOf(origPrice);
+        return price.multiply(rewardRate).setScale(1, BigDecimal.ROUND_DOWN);
     }
 }

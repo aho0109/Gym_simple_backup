@@ -37,6 +37,7 @@ public class TicketPlanController {
         return ticketPlanService.save(ticketPlan);
     }
 
+    /*
     @PutMapping("/{id}")
     public ResponseEntity<TicketPlan> updateTicketPlan(@PathVariable Long id, @RequestBody TicketPlan ticketPlanDetails) {
         Optional<TicketPlan> ticketPlanOptional = ticketPlanService.findById(id);
@@ -58,4 +59,5 @@ public class TicketPlanController {
             return ResponseEntity.notFound().build();
         }
     }
+     */
 }
