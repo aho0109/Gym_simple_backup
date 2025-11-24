@@ -207,7 +207,7 @@ CREATE TABLE ticket_order (
                          -- 外鍵約束
                          FOREIGN KEY (member_id) REFERENCES member(id),
                          FOREIGN KEY (ticket_plan_id) REFERENCES ticket_plan(id),
-                         FOREIGN KEY (reward_rate_id) REFERENCES reward_rate(id),
+                         FOREIGN KEY (reward_rate_id) REFERENCES reward_rate(id), /** TODO: 這個 FK 是否取消關聯？因目的只是歷史快照，且避免聯級刪除 */
 
                          -- ⭐ 關鍵約束：同一會員、同一設施，在 pending 狀態下只能有一筆訂單
                          UNIQUE KEY uk_member_facility_pending (member_id, facility, is_pending) COMMENT '確保同設施在 pending 狀態下只有一筆訂單',

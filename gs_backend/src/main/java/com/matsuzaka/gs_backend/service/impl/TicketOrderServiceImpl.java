@@ -105,12 +105,9 @@ public class TicketOrderServiceImpl implements TicketOrderService {
             order.setTicketPlan(plan); // 僅關聯 ID，方便追溯來源
             order.setFacility(plan.getFacility()); // 🚨 關鍵：為了觸發 UNIQUE KEY 檢查
 
-            // --- 價格快照 ---
+            // --- 價格，比率 快照 ---
             order.setOriginPrice(plan.getPrice());
-
-            // --- 回饋率快照 ---
-            // 注意：我們同時存了 ID 和 Value
-            order.setRewardRate(plan.getRewardRate());
+            order.setRewardRate(plan.getRewardRate()); // 注意：這樣就同時存了 ID 和 Value
             order.setOriginalRewardRateValue(plan.getRewardRate().getValue());
 
             // --- 計算初始金額 ---

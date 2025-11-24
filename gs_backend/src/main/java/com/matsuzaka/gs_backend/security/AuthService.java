@@ -8,11 +8,11 @@ import com.matsuzaka.gs_backend.model.entity.Member;
 import com.matsuzaka.gs_backend.model.entity.RefreshToken;
 import com.matsuzaka.gs_backend.model.repository.MemberRepository;
 import com.matsuzaka.gs_backend.model.repository.RefreshTokenRepository;
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -169,10 +169,11 @@ public class AuthService {
 
     /**
      * 取得當前登入的 Member 實體 (用於關聯設定)
+     * 舊版，保留參考。
      * 利用 MyUDImpl 直接獲取 ID，並回傳 Hibernate Proxy 以提升效能。
      */
     @Transactional(readOnly = true) // 雖然 getReference 不查 DB，但保持 Transactional 是好習慣
-    public Member getCurrentMember() {
+    public Member getCurrentMember00() {
         // 1. 從 SecurityContext 取得 Authentication
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
@@ -199,9 +200,48 @@ public class AuthService {
         throw new RuntimeException("Unknown principal type: " + principal.getClass().getName());
     }
 
+    /**
+     * 場景 1: 【建立關聯專用】 (效能最高 - 0 SQL)
+     * 適用於：createOrder, writeLog 等只需要 FK 的操作。
+     * Hibernate 只會建立一個 Proxy，不會真的去查 DB。
+     */
+    public Member getCurrentMemberReference() {
+        try {
+            return memberRepository.getReferenceById(getPrincipal().getMemberId());
+        } catch (EntityNotFoundException e) {
+            // 極端情況：Token 沒過期，但 DB 裡人被刪了。
+            // 由於 getReference 是延遲載入，這個 Exception 通常會在真正使用資料時才爆開，
+            // 但在 set FK 的場景下通常是安全的。
+            throw new RuntimeException("會員資料參照失敗");
+        }
+    }
+
+    /**
+     * 場景 2: 【讀取資料專用】 (一般認證用)
+     * 適用於：寄信、顯示個人資料、檢查狀態。
+     * 會發送 SELECT 查詢，確保資料是熱騰騰的。
+     */
+    public Member getCurrentMember() {
+        return memberRepository.findById(getPrincipal().getMemberId())
+                .orElseThrow(() -> new RuntimeException("查無此會員"));
+    }
+
+    /**
+     * 場景 3: 【關鍵修改專用】 (悲觀鎖 SELECT ... FOR UPDATE)
+     * 適用於：修改密碼、修改個人資料等「絕對不能併發」的操作。
+     * 注意：這會鎖住該行記錄，直到 Transaction 結束。
+     */
+    public Member getCurrentMemberForUpdate() {
+        return memberRepository.findByIdForUpdate(getPrincipal().getMemberId())
+                .orElseThrow(() -> new RuntimeException("查無此會員"));
+    }
+
 
     // --- Private Helper Methods ---
 
+    /**
+     * 私有輔助方法：產生並存儲 Refresh Token
+     */
     private String createAndSaveRefreshToken(Member member) {
         // 1. 產生隨機字串 (明文)
         String rawToken = UUID.randomUUID().toString();
@@ -219,9 +259,19 @@ public class AuthService {
 
         refreshTokenRepository.save(refreshToken);
 
-        return rawToken; // 回傳明文給前端
+        return rawToken;
+        // 回傳明文給前端，優先把 refresh token 放在 HttpOnly、Secure、SameSite cookie 中，避免被 JavaScript 讀取（減少 XSS 風險）。
+        // 為何回傳明文（rawToken）給前端？
+        //    伺服器只在 DB 存 tokenHash（不可逆的 hash），無法從 hash 還原原始 token。
+        //    前端必須持有原始 refresh token 的明文，才可在後續向伺服器提出刷新請求（伺服器收到明文後再 hash 比對 DB）。
+        // 為何要傳給前端？
+        //    前端要在需要時（access token 過期）把 refresh token 送回伺服器換取新的 access token。
+        //    若不傳給前端，瀏覽器/客戶端就沒辦法發起刷新流程。
     }
 
+    /**
+     * 私有輔助方法：對 Refresh Token 進行 SHA-256 雜湊
+     */
     private String hashToken(String rawToken) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
@@ -230,6 +280,19 @@ public class AuthService {
         } catch (NoSuchAlgorithmException e) {
             throw new RuntimeException("SHA-256 algorithm not found", e);
         }
+    }
+
+
+    /**
+     * 私有輔助方法：從 SecurityContext 提取 MyUDImpl
+     */
+    private MyUDImpl getPrincipal() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        // 使用 Java 14+ 的 Pattern Matching (instanceof MyUDImpl principal)
+        if (auth != null && auth.isAuthenticated() && auth.getPrincipal() instanceof MyUDImpl principal) {
+            return principal;
+        }
+        throw new RuntimeException("用户未登入或身份異常");
     }
 
 
