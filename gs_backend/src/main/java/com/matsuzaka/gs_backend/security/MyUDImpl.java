@@ -73,4 +73,10 @@ public class MyUDImpl implements UserDetails {
         return true; // 如果你有 userEntity.isActive() 就在這回傳
     }
 
+
+    // --- 其他自訂方法 ---
+    public Long getMemberId() {
+        return this.member.getId();
+    }
+
 }

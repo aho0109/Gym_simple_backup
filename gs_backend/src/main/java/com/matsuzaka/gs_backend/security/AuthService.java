@@ -10,6 +10,9 @@ import com.matsuzaka.gs_backend.model.repository.MemberRepository;
 import com.matsuzaka.gs_backend.model.repository.RefreshTokenRepository;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -130,7 +133,7 @@ public class AuthService {
                 .orElseThrow(() -> new RuntimeException("Invalid Refresh Token"));
 
         // 3. 檢查是否撤銷 或 過期
-        if (storedToken.isRevoked()) {
+        if (storedToken.getIsRevoked()) {
             throw new RuntimeException("Token has been revoked");
         }
         if (storedToken.getExpireTime().isBefore(LocalDateTime.now())) {
@@ -158,10 +161,42 @@ public class AuthService {
         String tokenHash = hashToken(request.getRefreshToken());
         refreshTokenRepository.findByTokenHash(tokenHash)
                 .ifPresent(token -> {
-                    token.setRevoked(true);
+                    token.setIsRevoked(true);
                     token.setRevokedTime(LocalDateTime.now());
                     refreshTokenRepository.save(token);
                 });
+    }
+
+    /**
+     * 取得當前登入的 Member 實體 (用於關聯設定)
+     * 利用 MyUDImpl 直接獲取 ID，並回傳 Hibernate Proxy 以提升效能。
+     */
+    @Transactional(readOnly = true) // 雖然 getReference 不查 DB，但保持 Transactional 是好習慣
+    public Member getCurrentMember() {
+        // 1. 從 SecurityContext 取得 Authentication
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null || !authentication.isAuthenticated() || "anonymousUser".equals(authentication.getPrincipal())) {
+            throw new RuntimeException("尚未登入驗證");
+        }
+
+        Object principal = authentication.getPrincipal();
+
+        // 2. 轉型為你的 MyUDImpl
+        if (principal instanceof MyUDImpl) {
+            MyUDImpl myUDImpl = (MyUDImpl) principal;
+
+            // 3. (關鍵優化)
+            // 不直接回傳 myUDImpl.getMember() (因為它是 detached 的)
+            // 而是拿 ID 去要一個 "Reference" (Proxy)
+            // 這不會觸發 SQL 查詢，但能讓 Hibernate 知道 "喔，這個 Member ID 是 xxx"
+            // 當你執行 ticketOrder.setMember(memberProxy) 時，完全沒問題。
+            return memberRepository.getReferenceById(myUDImpl.getMemberId());
+            // P.S. 你需要在 MyUDImpl 裡加一個 getMemberId() 方法，或者 getMember().getId()
+        }
+
+        // 防禦性程式碼 (理論上不應該發生，除非你混用了其他的 UserDetails 實作)
+        throw new RuntimeException("Unknown principal type: " + principal.getClass().getName());
     }
 
 
@@ -180,7 +215,7 @@ public class AuthService {
         refreshToken.setTokenHash(tokenHash);
         refreshToken.setIssuedTime(LocalDateTime.now());
         refreshToken.setExpireTime(LocalDateTime.now().plusDays(REFRESH_TOKEN_VALIDITY_DAYS));
-        refreshToken.setRevoked(false);
+        refreshToken.setIsRevoked(false);
 
         refreshTokenRepository.save(refreshToken);
 
@@ -196,4 +231,6 @@ public class AuthService {
             throw new RuntimeException("SHA-256 algorithm not found", e);
         }
     }
+
+
 }

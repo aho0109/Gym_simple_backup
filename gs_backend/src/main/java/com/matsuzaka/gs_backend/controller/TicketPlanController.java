@@ -1,5 +1,6 @@
 package com.matsuzaka.gs_backend.controller;
 
+import com.matsuzaka.gs_backend.dto.response.TicketPlanResponse;
 import com.matsuzaka.gs_backend.model.entity.TicketPlan;
 import com.matsuzaka.gs_backend.service.TicketPlanService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,17 +14,21 @@ import java.util.Optional;
 @RequestMapping("/api/ticket-plans")
 public class TicketPlanController {
 
-    @Autowired
-    private TicketPlanService ticketPlanService;
+    private final  TicketPlanService ticketPlanService;
 
+    public TicketPlanController(TicketPlanService ticketPlanService) {
+        this.ticketPlanService = ticketPlanService;
+    }
+
+    // 1. 查詢所有上架方案 (Public)
     @GetMapping
-    public List<TicketPlan> getAllTicketPlans() {
-        return ticketPlanService.findAll();
+    public ResponseEntity<List<TicketPlanResponse>> getActivePlans() {
+        return ResponseEntity.ok(ticketPlanService.getActivePlans());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<TicketPlan> getTicketPlanById(@PathVariable Long id) {
-        Optional<TicketPlan> ticketPlan = ticketPlanService.findById(id);
+    public ResponseEntity<TicketPlanResponse> getTicketPlanById(@PathVariable Long id) {
+        Optional<TicketPlanResponse> ticketPlan = ticketPlanService.findById(id);
         return ticketPlan.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
     }
 

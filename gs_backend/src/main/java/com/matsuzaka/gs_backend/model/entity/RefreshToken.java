@@ -25,7 +25,7 @@ public class RefreshToken {
     private Member member;
 
     @Column(nullable = false, length = 255, unique = true)
-    private String token;
+    private String tokenHash;
 
     @Column(nullable = false)
     private LocalDateTime issuedTime;
