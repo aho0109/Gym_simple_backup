@@ -53,4 +53,33 @@ public class PurchasedTicket {
         EXPIRED,
         CANCELLED
     }
+
+    // =========================================================================
+    // ⭐ 靜態工廠方法 (Static Factory Method)
+    // =========================================================================
+    public static PurchasedTicket createActive(TicketOrder order, LocalDateTime paymentTime) {
+        PurchasedTicket ticket = new PurchasedTicket();
+
+        // 關聯設定
+        ticket.setTicketOrder(order);
+        ticket.setMember(order.getMember());
+        ticket.setTicketPlan(order.getTicketPlan());
+        ticket.setFacility(order.getFacility()); // 冗餘欄位，方便查詢
+
+        ticket.setPaymentTime(paymentTime);
+
+        // 設定效期邏輯
+        // 規則：購買當下即生效
+        LocalDate startDate = LocalDate.now();
+        ticket.setStartDate(startDate);
+
+        // 規則：到期日 = start_date + period (天數)
+        // 例如：1月1日買，period=30 -> 1月31日到期 (或 1/1 + 30 = 1/31，具體看業務定義包含還是不包含)
+        int periodDays = order.getTicketPlan().getPeriod();
+        ticket.setExpireDate(startDate.plusDays(periodDays));
+
+        ticket.setStatus(Status.ACTIVE);
+
+        return ticket;
+    }
 }

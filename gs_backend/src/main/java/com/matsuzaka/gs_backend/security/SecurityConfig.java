@@ -85,6 +85,7 @@ public class SecurityConfig {
                                 "/hello/**"
                         ).permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**").permitAll()
+                        .requestMatchers("/index.html").permitAll()
                         .anyRequest().authenticated()
                 )
 

@@ -3,18 +3,22 @@ package com.matsuzaka.gs_backend.controller;
 import com.matsuzaka.gs_backend.model.entity.Payment;
 import com.matsuzaka.gs_backend.service.PaymentService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @RestController
-@RequestMapping("/api/payments")
+@RequestMapping("/api/v1/payments")
 public class PaymentController {
+    private final PaymentService paymentService;
 
-    @Autowired
-    private PaymentService paymentService;
+    public PaymentController(PaymentService paymentService) {
+        this.paymentService = paymentService;
+    }
 
     @GetMapping
     public List<Payment> getAllPayments() {
@@ -52,5 +56,24 @@ public class PaymentController {
         } else {
             return ResponseEntity.notFound().build();
         }
+    }
+
+    /**
+     * 接收綠界回調
+     * 注意：MediaType 必須設為 APPLICATION_FORM_URLENCODED
+     * 且 SecurityConfig 必須 permitAll 這個路徑
+     */
+    @PostMapping(value = "/callback", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+    public String handleCallback(@RequestParam Map<String, String> params) {
+        return paymentService.processCallback(params);
+    }
+
+    /**
+     * 處理 0 元訂單的確認 (User 端呼叫)
+     */
+    @PostMapping("/confirm-zero/{orderId}")
+    public ResponseEntity<String> confirmZeroOrder(@PathVariable Long orderId) {
+        paymentService.confirmZeroAmountOrder(orderId);
+        return ResponseEntity.ok("Success");
     }
 }

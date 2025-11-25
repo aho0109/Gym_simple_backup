@@ -1,5 +1,7 @@
 package com.matsuzaka.gs_backend.controller;
 
+import com.matsuzaka.gs_backend.dto.request.CreateOrderRequest;
+import com.matsuzaka.gs_backend.dto.response.OrderResponse;
 import com.matsuzaka.gs_backend.model.entity.TicketOrder;
 import com.matsuzaka.gs_backend.service.TicketOrderService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,7 +21,6 @@ public class TicketOrderController {
         this.ticketOrderService = ticketOrderService;
     }
 
-
     @GetMapping
     public List<TicketOrder> getAllTicketOrders() {
         return ticketOrderService.findAll();
@@ -29,11 +30,6 @@ public class TicketOrderController {
     public ResponseEntity<TicketOrder> getTicketOrderById(@PathVariable Long id) {
         Optional<TicketOrder> ticketOrder = ticketOrderService.findById(id);
         return ticketOrder.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
-    }
-
-    @PostMapping
-    public TicketOrder createTicketOrder(@RequestBody TicketOrder ticketOrder) {
-        return ticketOrderService.save(ticketOrder);
     }
 
     @PutMapping("/{id}")
@@ -56,5 +52,15 @@ public class TicketOrderController {
         } else {
             return ResponseEntity.notFound().build();
         }
+    }
+
+    /**
+     * 建立訂單 API
+     * @param request 包含建立訂單所需的資料
+     * @return 建立完成的訂單資訊
+     */
+    @PostMapping
+    public ResponseEntity<OrderResponse> createOrder(@RequestBody CreateOrderRequest request) {
+        return ResponseEntity.ok(ticketOrderService.createOrder(request));
     }
 }
