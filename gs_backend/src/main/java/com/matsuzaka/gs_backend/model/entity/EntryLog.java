@@ -10,12 +10,14 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+@Entity
 @Data
 //@Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class EntryLog {
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @ManyToOne
@@ -39,10 +41,6 @@ public class EntryLog {
 
     @Column(nullable = false)
     private LocalDateTime entryTime;
-
-    @ManyToOne
-    @JoinColumn(name = "qr_info_id")
-    private QrInfo exitQrInfo;
 
     private LocalDateTime exitTime;
 

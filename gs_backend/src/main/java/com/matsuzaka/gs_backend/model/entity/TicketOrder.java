@@ -10,6 +10,7 @@ import org.hibernate.generator.EventType;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+@Entity
 @Data
 //@Builder
 @NoArgsConstructor
