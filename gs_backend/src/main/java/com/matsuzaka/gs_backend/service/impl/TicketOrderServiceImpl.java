@@ -207,7 +207,7 @@ public class TicketOrderServiceImpl implements TicketOrderService {
 
     // --- Private Helper Methods ---
 
-    // 點數回饋計算
+    // 點數回饋計算(已移到 TicketOrder Entity 的 create 方法中)
     private BigDecimal calculatePointReward(int origPrice, BigDecimal rewardRate) {
         BigDecimal price = BigDecimal.valueOf(origPrice);
         return price.multiply(rewardRate).setScale(1, BigDecimal.ROUND_DOWN);

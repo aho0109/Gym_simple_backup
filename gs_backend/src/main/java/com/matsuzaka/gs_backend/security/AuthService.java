@@ -23,6 +23,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.Base64;
+import java.util.Optional;
 import java.util.UUID;
 
 
@@ -220,6 +221,7 @@ public class AuthService {
      * 場景 2: 【讀取資料專用】 (一般認證用)
      * 適用於：寄信、顯示個人資料、檢查狀態。
      * 會發送 SELECT 查詢，確保資料是熱騰騰的。
+     * 來源是 getPrincipal 所得到的 Member ID。
      */
     public Member getCurrentMember() {
         return memberRepository.findById(getPrincipal().getMemberId())

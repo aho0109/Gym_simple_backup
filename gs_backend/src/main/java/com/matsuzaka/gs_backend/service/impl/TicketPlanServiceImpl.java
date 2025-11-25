@@ -1,8 +1,11 @@
 package com.matsuzaka.gs_backend.service.impl;
 
+import com.matsuzaka.gs_backend.dto.response.PurchasedTicketResponse;
 import com.matsuzaka.gs_backend.dto.response.TicketPlanResponse;
 import com.matsuzaka.gs_backend.model.entity.Member;
+import com.matsuzaka.gs_backend.model.entity.PurchasedTicket;
 import com.matsuzaka.gs_backend.model.entity.TicketPlan;
+import com.matsuzaka.gs_backend.model.mapper.TicketPlanMapper;
 import com.matsuzaka.gs_backend.model.repository.PurchasedTicketRepository;
 import com.matsuzaka.gs_backend.model.repository.TicketOrderRepository;
 import com.matsuzaka.gs_backend.model.repository.TicketPlanRepository;
@@ -20,53 +23,55 @@ import java.util.stream.Collectors;
 public class TicketPlanServiceImpl implements TicketPlanService {
 
     private final TicketPlanRepository ticketPlanRepository;
-    private final TicketOrderRepository ticketOrderRepository;
     private final PurchasedTicketRepository purchasedTicketRepository;
     private final AuthService authService; // 用來獲取當前登入會員
+    private final TicketPlanMapper ticketPlanMapper;
 
-    public TicketPlanServiceImpl(TicketPlanRepository ticketPlanRepository, TicketOrderRepository ticketOrderRepository, PurchasedTicketRepository purchasedTicketRepository, AuthService authService) {
+
+    public TicketPlanServiceImpl(TicketPlanRepository ticketPlanRepository, TicketOrderRepository ticketOrderRepository, PurchasedTicketRepository purchasedTicketRepository, AuthService authService, TicketPlanMapper ticketPlanMapper) {
         this.ticketPlanRepository = ticketPlanRepository;
-        this.ticketOrderRepository = ticketOrderRepository;
         this.purchasedTicketRepository = purchasedTicketRepository;
         this.authService = authService;
+        this.ticketPlanMapper = ticketPlanMapper;
     }
 
+    /**
+     * 查詢所有票券方案。
+     * @return 所有票券方案列表
+     */
     @Override
     public List<TicketPlanResponse> findAll() {
         return ticketPlanRepository.findAll().stream()
-                .map(plan -> {
-                    TicketPlanResponse res = new TicketPlanResponse();
-                    res.setId(plan.getId());
-                    res.setTitle(plan.getTitle());
-                    res.setPrice(plan.getPrice());
-                    res.setFacility(plan.getFacility().name());
-                    res.setPeriod(plan.getPeriod());
-                    res.setRewardRateValue(plan.getRewardRate().getValue());
-                    return res;
-                })
+                .map(ticketPlanMapper::toResponse)
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 根據 ID 查詢票券方案。
+     * @param id 票券方案 ID
+     * @return 票券方案（如果存在）
+     */
     @Override
     public Optional<TicketPlanResponse> findById(Long id) {
         return ticketPlanRepository.findById(id)
-                .map(plan -> {
-                    TicketPlanResponse res = new TicketPlanResponse();
-                    res.setId(plan.getId());
-                    res.setTitle(plan.getTitle());
-                    res.setPrice(plan.getPrice());
-                    res.setFacility(plan.getFacility().name());
-                    res.setPeriod(plan.getPeriod());
-                    res.setRewardRateValue(plan.getRewardRate().getValue());
-                    return res;
-                });
+                .map(ticketPlanMapper::toResponse);
     }
 
+    /**
+     * 保存或更新票券方案。
+     * @param ticketPlan 票券方案實體
+     * @return 保存後的票券方案
+     */
     @Override
     public TicketPlan save(TicketPlan ticketPlan) {
         return ticketPlanRepository.save(ticketPlan);
     }
 
+    /**
+     * 根據 ID 刪除票券方案。
+     * @param id 票券方案 ID
+     */
+    /** TODO: 刪除前需確認是否有相關訂單存在 */
     @Override
     public void deleteById(Long id) {
         ticketPlanRepository.deleteById(id);
@@ -79,25 +84,23 @@ public class TicketPlanServiceImpl implements TicketPlanService {
     @Transactional(readOnly = true)
     public List<TicketPlanResponse> getActivePlans() {
         return ticketPlanRepository.findByStatus("ACTIVE").stream()
-                .map(plan -> {
-                    // 這裡做 DTO 轉換 (可以使用 MapStruct 等工具簡化)
-                    TicketPlanResponse res = new TicketPlanResponse();
-                    res.setId(plan.getId());
-                    res.setTitle(plan.getTitle());
-                    res.setPrice(plan.getPrice());
-                    res.setFacility(plan.getFacility().name()); // ENUM 轉 String
-                    res.setPeriod(plan.getPeriod());
-                    res.setRewardRateValue(plan.getRewardRate().getValue());
-                    return res;
-                })
+                .map(ticketPlanMapper::toResponse)
                 .collect(Collectors.toList());
     }
 
-    /*@Override
+    @Override
     @Transactional(readOnly = true)
     public List<PurchasedTicketResponse> getMyTickets() {
-        Member member = authService.getCurrentMember();
-        // 實作查詢邏輯...
-        return List.of(); // 暫時回傳空
-    }*/
+        // 1. 取得當前會員 ID
+        Long memberId = authService.getCurrentMemberReference().getId();
+
+        // 2. 查詢資料庫 (需要在 Repository 實作此方法)
+        // List<PurchasedTicket> findByMemberIdOrderByPaymentTimeDesc(Long memberId);
+        List<PurchasedTicket> tickets = purchasedTicketRepository.findByMemberIdOrderByPaymentTimeDesc(memberId);
+
+        // 3. 轉換為 DTO
+        return tickets.stream()
+                .map(ticketPlanMapper::toResponse)
+                .collect(Collectors.toList());
+    }
 }
