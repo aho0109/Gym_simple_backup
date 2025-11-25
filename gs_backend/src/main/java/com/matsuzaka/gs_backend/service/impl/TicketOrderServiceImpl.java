@@ -28,7 +28,7 @@ public class TicketOrderServiceImpl implements TicketOrderService {
     private final PointAccountRepository pointAccountRepository; // 新增
     private final PointLogRepository pointLogRepository;         // 新增
     private final PaymentRepository paymentRepository;           // 新增
-    private final AuthService authService
+    private final AuthService authService;
     private final EcpayService ecpayService; // 綠界工具
     private final TicketOrderMapper ticketOrderMapper; // MapStruct
 
@@ -83,6 +83,10 @@ public class TicketOrderServiceImpl implements TicketOrderService {
     @Override
     @Transactional
     public OrderResponse createOrder(CreateOrderRequest createOrderRequest) {
+        // 0. 如果有用點數折抵，才會建立 PointLog，所以先預設為 null
+        PointLog pointLog = null;
+        int pointRedeemed = createOrderRequest.getPointRedeemed();
+
         // 1. 取得當前會員 (使用 Reference 節省資源，因為我們下面會另外查 PointAccount)
         Member memberRef = authService.getCurrentMemberReference();
         Long memberId = memberRef.getId(); // 假設 MyUDImpl 提供了 ID
@@ -114,8 +118,7 @@ public class TicketOrderServiceImpl implements TicketOrderService {
         }
 
         // 4. 點數折抵邏輯 (使用悲觀鎖防止超扣)
-        int pointRedeemed = createOrderRequest.getPointRedeemed();
-        //    如果請求中有要求折抵點數
+        //    如果請求中有要求折抵點數，一連串驗證後扣除，並將 usePintRedeem 設為 true
         if (pointRedeemed > 0) {
             // 🔒 悲觀鎖定點數帳戶
             PointAccount pointAccount = pointAccountRepository.findByMemberIdForUpdate(memberId)
@@ -135,20 +138,18 @@ public class TicketOrderServiceImpl implements TicketOrderService {
             pointAccountRepository.save(pointAccount);
 
             // ⭐ 使用靜態工廠方法建立 PointLog (更簡潔、更安全)
-            PointLog pointLog = PointLog.createRedeemLog(
+            pointLog = PointLog.createRedeemLog(
                     pointAccount,
                     pointRedeemedBig,
                     plan.getTitle()
             );
-            pointLogRepository.save(pointLog);
-
             // 注意：pointLog 的 relatedTicketOrder 仍為 null，待訂單儲存後若有需要可回頭更新，
             // 或是依賴 Payment 回調時再做最終確認。
             // 這裡為了效能，通常只要 pointLog 本身足夠清楚 (description, time, account) 即可查帳。
             // pointLog.setRelatedTicketOrder(...) // 訂單還沒 save，稍後更新 ID
 
-            // 暫存 pointLog，等 order 產生後再關聯並 save
-            pointLogRepository.save(pointLog);
+            // 暫存 pointLog，等 order 產生後再關聯再 save，所以這裡先不存
+            // pointLogRepository.save(pointLog);
         }
 
         try {
@@ -156,19 +157,46 @@ public class TicketOrderServiceImpl implements TicketOrderService {
             TicketOrder order = TicketOrder.create(memberRef, plan, pointRedeemed);
 
             // =================================================================
-            // 6. 🔒 併發鎖定 (Concurrency Lock)
+            // 6. 儲存訂單
+            // 🔒 併發鎖定 (Concurrency Lock)
             // 職責：寫入 DB，若觸發 uk_member_facility_pending 則拋出異常
             // =================================================================
             TicketOrder savedOrder = ticketOrderRepository.save(order);
+            // 立即关联并保存 pointLog
+            if (pointRedeemed > 0) {
+                pointLog.setRelatedTicketOrder(savedOrder);
+                pointLogRepository.save(pointLog);
+            }
 
-            // 回傳
-            return new OrderResponse(
-                    savedOrder.getId(),
-                    savedOrder.getFinalAmount(),
-                    savedOrder.getStatus().name(),
-                    savedOrder.getExpireTime(),
-                    "https://payment.ecpay.com.tw/checkout/" + savedOrder.getId() // 模擬
-            );
+            // 7. 建立 Payment 實體
+            Payment payment = new Payment();
+            payment.setTicketOrder(savedOrder);
+
+            if (savedOrder.getFinalAmount() == 0) {
+                payment.setMethod(Payment.Method.POINT_ONLY);
+            } else {
+                payment.setMethod(Payment.Method.ECPAY_CREDIT);
+            }
+
+            payment.setAmount(savedOrder.getFinalAmount());
+            String tradeNo = savedOrder.getId() + "T" + System.currentTimeMillis();
+            payment.setMerchantTradeNo(tradeNo);
+            payment.setStatus(Payment.Status.PENDING);
+
+            paymentRepository.save(payment);
+
+            // 8. 產生回應 (使用 MapStruct)
+            OrderResponse response = ticketOrderMapper.toResponse(savedOrder);
+
+            // 9. 產生綠界支付 HTML/Form
+            if (savedOrder.getFinalAmount() > 0) {
+                String paymentHtml = ecpayService.buildPaymentForm(savedOrder, payment);
+                response.setPaymentUrl(paymentHtml);
+            } else {
+                response.setPaymentUrl("/api/v1/payments/confirm-zero/" + savedOrder.getId());
+            }
+
+            return response;
 
         } catch (DataIntegrityViolationException e) {
             // 這代表在極短時間內，有另一個 Thread 已經先 INSERT 成功了
