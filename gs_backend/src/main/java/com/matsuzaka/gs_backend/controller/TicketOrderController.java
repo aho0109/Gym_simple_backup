@@ -13,8 +13,12 @@ import java.util.Optional;
 @RequestMapping("/api/ticket-orders")
 public class TicketOrderController {
 
-    @Autowired
-    private TicketOrderService ticketOrderService;
+    private final  TicketOrderService ticketOrderService;
+
+    public TicketOrderController(TicketOrderService ticketOrderService) {
+        this.ticketOrderService = ticketOrderService;
+    }
+
 
     @GetMapping
     public List<TicketOrder> getAllTicketOrders() {

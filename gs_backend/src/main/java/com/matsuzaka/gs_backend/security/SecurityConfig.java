@@ -24,7 +24,7 @@ public class SecurityConfig {
     // private final JwtAuthFilter jwtAuthFilter;
 
     // (來自 UserDetailsServiceImpl)
-    private final UserDetailsService userDetailsService;
+    private final MyUDServiceImpl userDetailsService;
 
     /**
      * 最佳實踐：使用建構子注入 (Constructor Injection)
@@ -32,7 +32,7 @@ public class SecurityConfig {
      */
     public SecurityConfig(
             // JwtAuthFilter jwtAuthFilter,  // (下一步才會取消註解)
-            UserDetailsService userDetailsService
+            MyUDServiceImpl userDetailsService
     ) {
         // this.jwtAuthFilter = jwtAuthFilter;
         this.userDetailsService = userDetailsService;

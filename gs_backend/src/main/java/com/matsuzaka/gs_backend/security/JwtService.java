@@ -31,7 +31,7 @@ public class JwtService {
     private final long accessTokenExpirationMs;
 
     // 最佳實踐：使用建構子注入
-    public JwtService(@Value("${jwt.my_secret_key}") String jwtSecretKey, @Value("${expiration_time}") long accessTokenExpirationMs) {
+    public JwtService(@Value("${jwt.secret-key-32}") String jwtSecretKey, @Value("${jwt.expiration-time}") long accessTokenExpirationMs) {
         this.jwtSecretKey = jwtSecretKey;
         this.accessTokenExpirationMs = accessTokenExpirationMs;
     }

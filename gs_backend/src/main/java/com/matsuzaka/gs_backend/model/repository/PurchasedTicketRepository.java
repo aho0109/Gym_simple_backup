@@ -30,7 +30,7 @@ public interface PurchasedTicketRepository extends JpaRepository<PurchasedTicket
     /**
      * 用於查詢「我的票券」列表
      */
-    List<PurchasedTicket> findByMemberIdOrderBypaymentTimeDesc(Long memberId);
+    List<PurchasedTicket> findByMemberIdOrderByPaymentTimeDesc(Long memberId);
 
     /**
      * 🔍 未來「進出場 API」會用到的核心查詢

@@ -11,5 +11,5 @@ import java.util.Optional;
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
     Optional<RefreshToken> findByTokenHash(String token);
     List<RefreshToken> findByMember(Member member);
-    List<RefreshToken> findByMemberAndIsRevokedFalseAndExpireAtAfter(Member member, LocalDateTime now);
+    List<RefreshToken> findByMemberAndIsRevokedFalseAndExpireTimeAfter(Member member, LocalDateTime now);
 }
