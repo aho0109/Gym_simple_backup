@@ -8,6 +8,7 @@ import org.hibernate.annotations.*;
 import org.hibernate.generator.EventType;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 
 @Entity
@@ -88,37 +89,35 @@ public class TicketOrder {
     // =========================================================================
     // ⭐ 靜態工廠方法 (Static Factory Method) - 領域邏輯封裝
     // =========================================================================
-    public static TicketOrder create(Member member, TicketPlan plan, int pointsRedeemed) {
+    public static TicketOrder create(Member member, TicketPlan plan, int pointRedeemed) {
+        // =================================================================
+        // 📸 資料快照 (Snapshotting)
+        // 職責：將 TicketPlan (模板) 的數據複製到 TicketOrder (歷史紀錄)
+        // 即使未來 Plan 漲價或修改回饋率，這張 Order 的數據永遠不會變
+        // =================================================================
         TicketOrder order = new TicketOrder();
-
         // 1. 關聯設定
         order.setMember(member);
-        order.setTicketPlan(plan);
-        order.setFacility(plan.getFacility()); // 用於併發鎖
-
+        order.setTicketPlan(plan); // 僅關聯 ID，方便追溯來源
+        order.setFacility(plan.getFacility()); // 用於併發鎖，觸發 UNIQUE KEY 檢查
         // 2. 快照 (Snapshot) 價格與費率
         order.setOriginPrice(plan.getPrice());
         order.setRewardRate(plan.getRewardRate());
         order.setOriginalRewardRateValue(plan.getRewardRate().getValue());
-
         // 3. 金額計算邏輯
-        order.setPointRedeemed(pointsRedeemed);
-
-        // 計算實付金額 (防止負數)
-        int calculatedFinalAmount = plan.getPrice() - pointsRedeemed;
-        if (calculatedFinalAmount < 0) {
-            throw new RuntimeException("折抵點數不可超過商品原價");
-        }
+        order.setPointRedeemed(pointRedeemed);
+        int calculatedFinalAmount = plan.getPrice() - pointRedeemed; // 計算實付金額
         order.setFinalAmount(calculatedFinalAmount);
 
         // 4. 計算預期回饋 (公式：原價 * 回饋率)
-        // 使用 BigDecimal 避免浮點數誤差
+        // 使用 BigDecimal 避免浮點數誤差，結果四捨五入到小數點一位
         BigDecimal priceDecimal = new BigDecimal(plan.getPrice());
-        BigDecimal reward = priceDecimal.multiply(plan.getRewardRate().getValue());
+        BigDecimal reward = priceDecimal.multiply(plan.getRewardRate().getValue()).setScale(1, RoundingMode.HALF_UP);
         order.setPointReward(reward);
 
         // 5. 初始狀態設定
         order.setStatus(Status.PENDING);
+        // 6. 設定過期時間 (15 分鐘後)
         order.setExpireTime(LocalDateTime.now().plusMinutes(15));
 
         return order;
