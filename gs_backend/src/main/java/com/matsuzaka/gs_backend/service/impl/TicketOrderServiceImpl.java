@@ -2,13 +2,8 @@ package com.matsuzaka.gs_backend.service.impl;
 
 import com.matsuzaka.gs_backend.dto.request.CreateOrderRequest;
 import com.matsuzaka.gs_backend.dto.response.OrderResponse;
-import com.matsuzaka.gs_backend.model.entity.Member;
-import com.matsuzaka.gs_backend.model.entity.PurchasedTicket;
-import com.matsuzaka.gs_backend.model.entity.TicketOrder;
-import com.matsuzaka.gs_backend.model.entity.TicketPlan;
-import com.matsuzaka.gs_backend.model.repository.PurchasedTicketRepository;
-import com.matsuzaka.gs_backend.model.repository.TicketOrderRepository;
-import com.matsuzaka.gs_backend.model.repository.TicketPlanRepository;
+import com.matsuzaka.gs_backend.model.entity.*;
+import com.matsuzaka.gs_backend.model.repository.*;
 import com.matsuzaka.gs_backend.security.AuthService;
 import com.matsuzaka.gs_backend.service.TicketOrderService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +16,7 @@ import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class TicketOrderServiceImpl implements TicketOrderService {
@@ -28,15 +24,26 @@ public class TicketOrderServiceImpl implements TicketOrderService {
     private final TicketOrderRepository ticketOrderRepository;
     private final TicketPlanRepository ticketPlanRepository;
     private final PurchasedTicketRepository purchasedTicketRepository;
+    private final PointAccountRepository pointAccountRepository; // 新增
+    private final PointLogRepository pointLogRepository;         // 新增
+    private final PaymentRepository paymentRepository;           // 新增
     private final AuthService authService;
 
-    public TicketOrderServiceImpl(TicketOrderRepository ticketOrderRepository,
-                                  TicketPlanRepository ticketPlanRepository,
-                                  PurchasedTicketRepository purchasedTicketRepository,
-                                  AuthService authService) {
+    // 建構子注入
+    public TicketOrderServiceImpl(
+            TicketOrderRepository ticketOrderRepository,
+            TicketPlanRepository ticketPlanRepository,
+            PurchasedTicketRepository purchasedTicketRepository,
+            PointAccountRepository pointAccountRepository,
+            PointLogRepository pointLogRepository,
+            PaymentRepository paymentRepository,
+            AuthService authService) {
         this.ticketOrderRepository = ticketOrderRepository;
         this.ticketPlanRepository = ticketPlanRepository;
         this.purchasedTicketRepository = purchasedTicketRepository;
+        this.pointAccountRepository = pointAccountRepository;
+        this.pointLogRepository = pointLogRepository;
+        this.paymentRepository = paymentRepository;
         this.authService = authService;
     }
 
@@ -61,14 +68,21 @@ public class TicketOrderServiceImpl implements TicketOrderService {
     }
 
 
+    /** 建立訂單流程
+     * 1. 驗證方案有效性
+     * 2. 業務規則檢查 (Business Check)
+     * 3. 資料快照 (Snapshotting)
+     * 4. 併發鎖定 (Concurrency Lock)
+     */
     @Override
     @Transactional
-    public OrderResponse createOrder(CreateOrderRequest request) {
-        // 0. 獲取當前使用者
-        Member member = authService.getCurrentMember();
+    public OrderResponse createOrder(CreateOrderRequest createOrderRequest) {
+        // 0. 取得當前會員 (使用 Reference 節省資源，因為我們下面會另外查 PointAccount)
+        Member memberRef = authService.getCurrentMemberReference();
+        Long memberId = memberRef.getId(); // 假設 MyUDImpl 提供了 ID
 
         // 1. 查詢並驗證方案 (TicketPlan)
-        TicketPlan plan = ticketPlanRepository.findById(request.getTicketPlanId())
+        TicketPlan plan = ticketPlanRepository.findById(createOrderRequest.getTicketPlanId())
                 .orElseThrow(() -> new RuntimeException("方案不存在"));
 
         // 檢查方案狀態
@@ -85,13 +99,54 @@ public class TicketOrderServiceImpl implements TicketOrderService {
                 PurchasedTicket.Status.INACTIVE
         );
         boolean hasBlockingTicket = purchasedTicketRepository.existsByMemberAndFacilityAndStatusIn(
-                member,
+                memberRef,
                 plan.getFacility(),
                 blockingStatuses
         );
 
         if (hasBlockingTicket) {
             throw new RuntimeException("您在此場域已有有效票券，無需重複購買。");
+        }
+
+        // 4. 💰 點數折抵邏輯 (使用悲觀鎖防止超扣)
+        int pointRedeemed = 0;
+
+        // 如果請求中有要求折抵點數
+        if (createOrderRequest.getPointRedeemed() > 0) {
+            // 🔒 鎖定點數帳戶
+            PointAccount pointAccount = pointAccountRepository.findByMemberIdForUpdate(memberId)
+                    .orElseThrow(() -> new RuntimeException("點數帳戶不存在"));
+
+            // 檢查餘額
+            if (pointAccount.getBalance().intValue() < createOrderRequest.getPointRedeemed()) {
+                throw new RuntimeException("點數餘額不足");
+            }
+
+            pointRedeemed = createOrderRequest.getPointRedeemed();
+
+            // 扣除點數 (更新餘額)
+            // 注意：這裡是 BigDecimal 計算
+            BigDecimal pointRedeemedBig = new BigDecimal(pointRedeemed);
+            pointAccount.setBalance(pointAccount.getBalance().subtract(pointRedeemedBig));
+            pointAccountRepository.save(pointAccount);
+
+            // 📝 寫入點數日誌 (REDEEM - PENDING)
+            // 狀態設為 PENDING，因為訂單還沒付款成功。
+            // 如果訂單過期取消，需要有排程器把這筆 PENDING 的 REDEEM 沖正 (退還點數)。
+            // 或者：簡單起見，這裡直接視為 COMPLETED (因為 DB 餘額已經扣了)。
+            // 若訂單取消，觸發退款流程把點數加回來。這裡我們採用「預扣 (COMPLETED)」模式。
+            PointLog pointLog = new PointLog();
+            pointLog.setId(UUID.randomUUID().toString());
+            pointLog.setPointAccount(pointAccount);
+            pointLog.setType(PointLog.Type.REDEEM);
+            pointLog.setAmount(pointRedeemedBig.negate()); // 負數
+            pointLog.setBalanceAfter(pointAccount.getBalance());
+            pointLog.setDescription("購買票券折抵預扣: " + plan.getTitle());
+            pointLog.setStatus(PointLog.Status.COMPLETED); // 預扣成功
+            // pointLog.setRelatedTicketOrder(...) // 訂單還沒 save，稍後更新 ID
+
+            // 暫存 pointLog，等 order 產生後再關聯並 save
+            pointLogRepository.save(pointLog);
         }
 
         try {
@@ -114,7 +169,7 @@ public class TicketOrderServiceImpl implements TicketOrderService {
             // --- 計算初始金額 ---
             /* TODO:處理點數折抵 */
             // 折抵的點數（取整數部分使用，剩餘小數點留在 balance）
-            // int pointRedeemed = request.getPointRedeemed() != null ? request.getPointRedeemed() : 0;
+            // int pointRedeemed = createOrderRequest.getPointRedeemed() != null ? createOrderRequest.getPointRedeemed() : 0;
             order.setPointRedeemed(0);
             order.setFinalAmount(plan.getPrice() /*- pointRedeemed*/);
 

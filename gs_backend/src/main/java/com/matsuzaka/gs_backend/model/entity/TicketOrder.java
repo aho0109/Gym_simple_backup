@@ -83,4 +83,44 @@ public class TicketOrder {
         CANCELLED,
         REFUNDED
     }
+
+
+    // =========================================================================
+    // ⭐ 靜態工廠方法 (Static Factory Method) - 領域邏輯封裝
+    // =========================================================================
+    public static TicketOrder create(Member member, TicketPlan plan, int pointsRedeemed) {
+        TicketOrder order = new TicketOrder();
+
+        // 1. 關聯設定
+        order.setMember(member);
+        order.setTicketPlan(plan);
+        order.setFacility(plan.getFacility()); // 用於併發鎖
+
+        // 2. 快照 (Snapshot) 價格與費率
+        order.setOriginPrice(plan.getPrice());
+        order.setRewardRate(plan.getRewardRate());
+        order.setOriginalRewardRateValue(plan.getRewardRate().getValue());
+
+        // 3. 金額計算邏輯
+        order.setPointRedeemed(pointsRedeemed);
+
+        // 計算實付金額 (防止負數)
+        int calculatedFinalAmount = plan.getPrice() - pointsRedeemed;
+        if (calculatedFinalAmount < 0) {
+            throw new RuntimeException("折抵點數不可超過商品原價");
+        }
+        order.setFinalAmount(calculatedFinalAmount);
+
+        // 4. 計算預期回饋 (公式：原價 * 回饋率)
+        // 使用 BigDecimal 避免浮點數誤差
+        BigDecimal priceDecimal = new BigDecimal(plan.getPrice());
+        BigDecimal reward = priceDecimal.multiply(plan.getRewardRate().getValue());
+        order.setPointReward(reward);
+
+        // 5. 初始狀態設定
+        order.setStatus(Status.PENDING);
+        order.setExpireTime(LocalDateTime.now().plusMinutes(15));
+
+        return order;
+    }
 }

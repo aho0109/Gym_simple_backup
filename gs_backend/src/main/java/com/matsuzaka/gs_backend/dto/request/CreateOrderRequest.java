@@ -13,4 +13,5 @@ import lombok.NoArgsConstructor;
 public class CreateOrderRequest {
     private Long ticketPlanId;
     // 不需要 memberId，因為會從 Token 拿
+    private Integer pointRedeemed;
 }
