@@ -26,14 +26,14 @@ INSERT INTO reward_rate (facility, type, title, rule, value) VALUES
 INSERT INTO ticket_plan (facility, title, period, price, reward_rate_id, status) VALUES
     ('GYM', '健身房單月票', 31, 1000, 1, 'ACTIVE'),
     ('GYM', '健身房三月票', 91, 2800, 2, 'ACTIVE'),
-    ('GYM', '健身房年票', 366, 10000, 3, 'ACTIVE'),
+    ('GYM', '健身房一年票', 366, 10000, 3, 'ACTIVE'),
     ('GYM', '健身房券暑假雙月促銷票', 61, 1800, 13, 'ACTIVE');
 
 -- 泳池方案
 INSERT INTO ticket_plan (facility, title, period, price, reward_rate_id, status) VALUES
     ('SWIM', '游泳池單月票', 31, 800, 4, 'ACTIVE'),
     ('SWIM', '游泳池三月票', 91, 2200, 5, 'ACTIVE'),
-    ('SWIM', '游泳池年票', 366, 8000, 6, 'ACTIVE'),
+    ('SWIM', '游泳池一年票', 366, 8000, 6, 'ACTIVE'),
     ('SWIM', '游泳池券暑假雙月促銷票', 61, 1400, 14, 'ACTIVE');
 
 -- ============================================
