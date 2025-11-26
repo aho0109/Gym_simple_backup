@@ -128,11 +128,20 @@ public class JwtService {
 
 
     // 前提知識
-    // 加密演算法所能接收的資料型別是 Byte Array (byte[])。
+    // HMAC-SHA512 是一種基於 SHA-512 雜湊函數（Secure Hash Algorithm）的 HMAC（Hash-based Message Authentication Code）演算法 。
+    // 它使用一個密鑰和 SHA-512 雜湊函數來生成訊息的驗證碼，以確保訊息的完整性和身份驗證。
+    // 在 JJWT（Java JWT）庫中，HMAC-SHA512 可以通過 Keys.hmacShaKeyFor(byte[] keyBytes) 方法來生成對應的簽名密鑰。
+    // 用密鑰 + 雜湊產生訊息認證碼，確保完整性與來源驗證（不能還原原文）
+    // ＊＊＊＊＊不是加密＊＊＊＊＊
+    // 演算法所能接收的資料型別是 Byte Array (byte[])。
     // Keys.hmacShaKeyFor(keyBytes) 方法會根據提供的密鑰字節數組長度自動選擇合適的 HMAC 演算法：
     //   如果密鑰長度 ≥ 64 字節（512 位元），使用 HMAC-SHA-512
     //   如果密鑰長度 ≥ 48 字節（384 位元），使用 HMAC-SHA-384
     //   如果密鑰長度 ≥ 32 字節（256 位元），使用 HMAC-SHA-256
+
+    // 所以有加密嗎？
+    // 可以沒有，也可以有
+    // 若有，通常是使用加密演算法 (如 RSA 或 AES) 和金鑰，將 JWT 的 Header 和/或 Payload 加密，使內容變成亂碼。
 
     // HMAC-SHA512 需要一個足夠長度的密鑰（至少 64 字節）來確保安全性。
     // 如果密鑰長度不足，JJWT 庫會拋出錯誤，提示密鑰過短。
@@ -169,5 +178,5 @@ public class JwtService {
 
     // Keys.hmacShaKeyFor(keyBytes) 負責將字節數組包裝成一個 Key 對象，
     // 並根據密鑰長度自動選擇合適的 HMAC 演算法（如 HMAC-SHA-256、SHA-384 或 SHA-512）。
-    // 實際的簽名加密操作是由 Jwts.builder().signWith(key) 方法執行的，它使用該 Key 對象來生成 JWT 的簽名。
+    // 實際的簽名操作是由 Jwts.builder().signWith(key) 方法執行的，它使用該 Key 對象來生成 JWT 的簽名。
 }
