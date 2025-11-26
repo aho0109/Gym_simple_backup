@@ -22,4 +22,7 @@ public interface PointAccountRepository extends JpaRepository<PointAccount, Long
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM PointAccount p WHERE p.member.id = :memberId")
     Optional<PointAccount> findByMemberIdForUpdate(@Param("memberId") Long memberId);
+
+
+
 }

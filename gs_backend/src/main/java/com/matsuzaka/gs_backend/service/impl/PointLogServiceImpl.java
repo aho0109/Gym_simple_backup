@@ -12,8 +12,11 @@ import java.util.Optional;
 @Service
 public class PointLogServiceImpl implements PointLogService {
 
-    @Autowired
-    private PointLogRepository pointLogRepository;
+    private final PointLogRepository pointLogRepository;
+
+    public  PointLogServiceImpl(PointLogRepository pointLogRepository) {
+        this.pointLogRepository = pointLogRepository;
+    }
 
     @Override
     public List<PointLog> findAll() {
@@ -34,4 +37,6 @@ public class PointLogServiceImpl implements PointLogService {
     public void deleteById(Long id) {
         pointLogRepository.deleteById(id);
     }
+
+
 }
