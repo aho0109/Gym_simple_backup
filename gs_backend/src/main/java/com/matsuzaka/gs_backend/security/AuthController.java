@@ -30,6 +30,7 @@ public class AuthController {
         return ResponseEntity.ok(authService.login(request));
     }
 
+    // 重點，如果 access token 過期，可以用 refresh token 換新的，所亦這裡必須要放行
     @PostMapping("/refresh")
     public ResponseEntity<AuthResponse> refreshToken(@RequestBody RefreshTokenRequest request) {
         return ResponseEntity.ok(authService.refreshToken(request));

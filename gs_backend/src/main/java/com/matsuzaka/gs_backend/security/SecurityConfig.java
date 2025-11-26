@@ -80,7 +80,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/v1/auth/register",
                                 "/api/v1/auth/login",
-                                "/api/v1/auth/refresh",
+                                "/api/v1/auth/refresh", // 重點，如果 access token 過期，可以用 refresh token 換新的，所以這裡必須要放行
                                 "/api/v1/auth/logout",
                                 "/hello/**"
                         ).permitAll()
