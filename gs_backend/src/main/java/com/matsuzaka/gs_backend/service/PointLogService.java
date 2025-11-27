@@ -1,6 +1,6 @@
 package com.matsuzaka.gs_backend.service;
 
-import com.matsuzaka.gs_backend.dto.response.PointLogResponse;
+import com.matsuzaka.gs_backend.dto_vo.response.PointLogResponse;
 import com.matsuzaka.gs_backend.model.entity.PointLog;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -14,5 +14,5 @@ public interface PointLogService {
     PointLog save(PointLog pointLog);
     void deleteById(Long id);
 
-    public Page<PointLogResponse> getMyPointLogs(Long pointAccountId, Pageable pageable);
+    Page<PointLogResponse> getMyPointLogs(Long pointAccountId, Pageable pageable);
 }

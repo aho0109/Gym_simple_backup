@@ -1,24 +1,21 @@
 package com.matsuzaka.gs_backend.service.impl;
 
-import com.matsuzaka.gs_backend.dto.request.CreateOrderRequest;
-import com.matsuzaka.gs_backend.dto.response.OrderResponse;
+import com.matsuzaka.gs_backend.dto_vo.request.CreateOrderRequest;
+import com.matsuzaka.gs_backend.dto_vo.response.OrderResponse;
 import com.matsuzaka.gs_backend.ecpay.EcpayService;
 import com.matsuzaka.gs_backend.model.entity.*;
 import com.matsuzaka.gs_backend.model.mapper.TicketOrderMapper;
 import com.matsuzaka.gs_backend.model.repository.*;
 import com.matsuzaka.gs_backend.security.AuthService;
 import com.matsuzaka.gs_backend.service.TicketOrderService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 @Service
 public class TicketOrderServiceImpl implements TicketOrderService {

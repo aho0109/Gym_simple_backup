@@ -1,6 +1,6 @@
 package com.matsuzaka.gs_backend.service;
 
-import com.matsuzaka.gs_backend.dto.response.MemberProfileResponse;
+import com.matsuzaka.gs_backend.dto_vo.response.MemberProfileResponse;
 
 public interface MemberService {
 

@@ -1,7 +1,7 @@
 package com.matsuzaka.gs_backend.model.mapper;
 
-import com.matsuzaka.gs_backend.dto.response.PurchasedTicketResponse;
-import com.matsuzaka.gs_backend.dto.response.TicketPlanResponse;
+import com.matsuzaka.gs_backend.dto_vo.response.PurchasedTicketResponse;
+import com.matsuzaka.gs_backend.dto_vo.response.TicketPlanResponse;
 import com.matsuzaka.gs_backend.model.entity.PurchasedTicket;
 import com.matsuzaka.gs_backend.model.entity.TicketPlan;
 import org.mapstruct.Mapper;

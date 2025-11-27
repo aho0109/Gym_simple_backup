@@ -1,16 +1,16 @@
 package com.matsuzaka.gs_backend.security;
 
-import com.matsuzaka.gs_backend.dto.request.LoginRequest;
-import com.matsuzaka.gs_backend.dto.request.RefreshTokenRequest;
-import com.matsuzaka.gs_backend.dto.request.RegisterRequest;
-import com.matsuzaka.gs_backend.dto.response.AuthResponse;
+import com.matsuzaka.gs_backend.dto_vo.AuthResult;
+import com.matsuzaka.gs_backend.dto_vo.request.LoginRequest;
+import com.matsuzaka.gs_backend.dto_vo.request.RefreshTokenRequest;
+import com.matsuzaka.gs_backend.dto_vo.request.RegisterRequest;
+import com.matsuzaka.gs_backend.dto_vo.response.AuthResponse;
+import com.matsuzaka.gs_backend.util.ApiResponse;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -22,15 +22,23 @@ public class AuthController {
         this.authService = authService;
     }
 
+    // Cookie 常數
+    private static final String REFRESH_TOKEN_COOKIE_NAME = "refresh_token";
+    private static final String REFRESH_TOKEN_PATH = "/api/v1/auth"; // 修正：設為 /api/v1/auth 讓 logout 也能吃到 cookie
+    private static final long REFRESH_TOKEN_MAX_AGE = 7 * 24 * 60 * 60; // 7 天 (秒)
+
+
     @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@RequestBody RegisterRequest request) {
-        return ResponseEntity.ok(authService.register(request));
+    public ResponseEntity<ApiResponse<AuthResponse>>  register(@Valid @RequestBody RegisterRequest request) { // 驗證規則要寫在 DTO 的欄位上（@NotNull、@NotBlank、@Size、@Email ...）。
+        AuthResult result = authService.register(request);
+        return buildAuthResponse(result);
     }
 
     /** TODO: 修改 login 方法，將 refresh token 放入 HttpOnly Cookie **/
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(@RequestBody LoginRequest request) {
-        return ResponseEntity.ok(authService.login(request));
+    public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
+        AuthResult result = authService.login(request);
+        return buildAuthResponse(result);
     }
     /*
     @PostMapping("/login")
@@ -58,8 +66,15 @@ public class AuthController {
     /** TODO: 修改 refreshToken 方法，從 HttpOnly Cookie 讀取 refresh token **/
     // 重點，如果 access token 過期，可以用 refresh token 換新的，所亦這裡必須要放行
     @PostMapping("/refresh")
-    public ResponseEntity<AuthResponse> refreshToken(@RequestBody RefreshTokenRequest request) {
-        return ResponseEntity.ok(authService.refreshToken(request));
+    public ResponseEntity<ApiResponse<AuthResponse>> refreshToken(
+            @CookieValue(name = REFRESH_TOKEN_COOKIE_NAME, required = false) String refreshToken) {
+
+        // 不需要手動檢查 null，Service 會拋出 AuthException，GlobalExceptionHandler 會接住
+        AuthResult result = authService.refreshToken(refreshToken);
+
+        // 關鍵：使用 buildAuthResponse 來回傳，
+        // 這樣 Response Header 就會包含新的 Set-Cookie，覆蓋掉舊的 Refresh Token
+        return buildAuthResponse(result);
     }
     /*
     @PostMapping("/refresh")
@@ -79,9 +94,23 @@ public class AuthController {
     // 登出時，前端清掉手上的 Access Token，
     // 後端則要負責「命令」瀏覽器丟掉 Refresh Token。方法是發一個同名但存活時間為 0 的 Cookie。
     @PostMapping("/logout")
-    public ResponseEntity<String> logout(@RequestBody RefreshTokenRequest request) {
-        authService.logout(request);
-        return ResponseEntity.ok("Logged out successfully");
+    public ResponseEntity<ApiResponse<Void>> logout(
+            @CookieValue(name = REFRESH_TOKEN_COOKIE_NAME, required = false) String refreshToken) {
+
+        authService.logout(refreshToken);
+
+        // 清除 Cookie (Max-Age=0)
+        ResponseCookie cookie = ResponseCookie.from(REFRESH_TOKEN_COOKIE_NAME, "")
+                .httpOnly(true)
+                .secure(true) // 生產環境必須為 true
+                .path(REFRESH_TOKEN_PATH)
+                .maxAge(0) // 立即過期
+                .sameSite("Strict") // 防止 CSRF
+                .build();
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(ApiResponse.success("已成功登出", null));
     }
     /*
     @PostMapping("/logout")
@@ -97,4 +126,30 @@ public class AuthController {
                 .build();
     }
      */
+
+    // --- Helper: 建構含 Cookie 的回應 ---
+
+    private ResponseEntity<ApiResponse<AuthResponse>> buildAuthResponse(AuthResult result) {
+        // 1. 建立 HttpOnly Cookie
+        ResponseCookie cookie = ResponseCookie.from(REFRESH_TOKEN_COOKIE_NAME, result.getRefreshToken())
+                .httpOnly(true)
+                .secure(false) // 開發環境 false (localhost), 生產環境 true (https)
+                .path(REFRESH_TOKEN_PATH) // 限制 Cookie 只在 /refresh 路徑下發送，其他 API 請求不會帶此 Cookie，節省頻寬並增加安全
+                .maxAge(REFRESH_TOKEN_MAX_AGE)
+                .sameSite("Strict") // 防止 CSRF
+                .build();
+
+        // 2. 建立 Response Body (只含 Access Token)
+        AuthResponse responseBody = new AuthResponse(
+                result.getAccessToken(),
+                result.getMemberId(),
+                result.getName(),
+                result.getRole()
+        );
+
+        // 3. 回傳
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(ApiResponse.success(responseBody));
+    }
 }

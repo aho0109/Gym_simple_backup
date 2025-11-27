@@ -1,7 +1,5 @@
 package com.matsuzaka.gs_backend.security;
 
-// (你稍後還需要 JwtAuthFilter 和 UserDetailsService 的 import)
-
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;

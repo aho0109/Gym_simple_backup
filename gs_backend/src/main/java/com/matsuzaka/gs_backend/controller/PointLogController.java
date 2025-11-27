@@ -1,9 +1,10 @@
 package com.matsuzaka.gs_backend.controller;
 
+import com.matsuzaka.gs_backend.dto_vo.response.PointLogResponse;
 import com.matsuzaka.gs_backend.model.entity.PointLog;
 import com.matsuzaka.gs_backend.service.PointLogService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -13,8 +14,11 @@ import java.util.Optional;
 @RequestMapping("/api/point-logs")
 public class PointLogController {
 
-    @Autowired
-    private PointLogService pointLogService;
+    private final PointLogService pointLogService;
+
+    public PointLogController(PointLogService pointLogService) {
+        this.pointLogService = pointLogService;
+    }
 
     @GetMapping
     public List<PointLog> getAllPointLogs() {
@@ -52,5 +56,16 @@ public class PointLogController {
         } else {
             return ResponseEntity.notFound().build();
         }
+    }
+
+    /**
+     * 查詢點數異動紀錄
+     */
+    @GetMapping("/logs")
+    @Transactional(readOnly = true)
+    public ResponseEntity<List<PointLogResponse>> getMyPointLogs() {
+
+
+        return null;
     }
 }

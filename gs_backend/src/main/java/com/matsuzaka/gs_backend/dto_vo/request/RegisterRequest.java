@@ -1,4 +1,4 @@
-package com.matsuzaka.gs_backend.dto.request;
+package com.matsuzaka.gs_backend.dto_vo.request;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

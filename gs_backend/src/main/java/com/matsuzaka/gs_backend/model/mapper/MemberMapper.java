@@ -1,6 +1,6 @@
 package com.matsuzaka.gs_backend.model.mapper;
 
-import com.matsuzaka.gs_backend.dto.response.MemberProfileResponse;
+import com.matsuzaka.gs_backend.dto_vo.response.MemberProfileResponse;
 import com.matsuzaka.gs_backend.model.entity.Member;
 import org.mapstruct.Mapper;
 

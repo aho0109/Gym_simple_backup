@@ -1,8 +1,7 @@
 package com.matsuzaka.gs_backend.service.impl;
 
-import com.matsuzaka.gs_backend.dto.response.PurchasedTicketResponse;
-import com.matsuzaka.gs_backend.dto.response.TicketPlanResponse;
-import com.matsuzaka.gs_backend.model.entity.Member;
+import com.matsuzaka.gs_backend.dto_vo.response.PurchasedTicketResponse;
+import com.matsuzaka.gs_backend.dto_vo.response.TicketPlanResponse;
 import com.matsuzaka.gs_backend.model.entity.PurchasedTicket;
 import com.matsuzaka.gs_backend.model.entity.TicketPlan;
 import com.matsuzaka.gs_backend.model.mapper.TicketPlanMapper;
@@ -11,7 +10,6 @@ import com.matsuzaka.gs_backend.model.repository.TicketOrderRepository;
 import com.matsuzaka.gs_backend.model.repository.TicketPlanRepository;
 import com.matsuzaka.gs_backend.security.AuthService;
 import com.matsuzaka.gs_backend.service.TicketPlanService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

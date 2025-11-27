@@ -1,9 +1,8 @@
 package com.matsuzaka.gs_backend.controller;
 
-import com.matsuzaka.gs_backend.dto.response.TicketPlanResponse;
+import com.matsuzaka.gs_backend.dto_vo.response.TicketPlanResponse;
 import com.matsuzaka.gs_backend.model.entity.TicketPlan;
 import com.matsuzaka.gs_backend.service.TicketPlanService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 

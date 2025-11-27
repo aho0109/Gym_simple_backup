@@ -1,10 +1,9 @@
 package com.matsuzaka.gs_backend.controller;
 
-import com.matsuzaka.gs_backend.dto.request.CreateOrderRequest;
-import com.matsuzaka.gs_backend.dto.response.OrderResponse;
+import com.matsuzaka.gs_backend.dto_vo.request.CreateOrderRequest;
+import com.matsuzaka.gs_backend.dto_vo.response.OrderResponse;
 import com.matsuzaka.gs_backend.model.entity.TicketOrder;
 import com.matsuzaka.gs_backend.service.TicketOrderService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 

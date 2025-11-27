@@ -1,6 +1,6 @@
 package com.matsuzaka.gs_backend.model.mapper;
 
-import com.matsuzaka.gs_backend.dto.response.OrderResponse;
+import com.matsuzaka.gs_backend.dto_vo.response.OrderResponse;
 import com.matsuzaka.gs_backend.model.entity.TicketOrder;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

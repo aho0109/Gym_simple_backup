@@ -1,16 +1,19 @@
-package com.matsuzaka.gs_backend.dto.response;
+package com.matsuzaka.gs_backend.dto_vo.response;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * 認證回應--回傳DTO
+ * 回傳給前端的公開回應
+ * 絕對不包含 refresh token
  */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 public class AuthResponse {
     private String accessToken;
-    private String refreshToken;
+    private Long id;
+    private String name;
+    private String role;
 }

@@ -1,4 +1,4 @@
-package com.matsuzaka.gs_backend.dto.response;
+package com.matsuzaka.gs_backend.dto_vo.response;
 
 
 import lombok.AllArgsConstructor;

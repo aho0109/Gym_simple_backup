@@ -1,13 +1,12 @@
 package com.matsuzaka.gs_backend.service.impl;
 
-import com.matsuzaka.gs_backend.dto.response.MemberProfileResponse;
+import com.matsuzaka.gs_backend.dto_vo.response.MemberProfileResponse;
 import com.matsuzaka.gs_backend.model.entity.Member;
 import com.matsuzaka.gs_backend.model.repository.MemberRepository;
 import com.matsuzaka.gs_backend.security.AuthService;
 import com.matsuzaka.gs_backend.service.MemberService;
 
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class MemberServiceImpl implements MemberService {

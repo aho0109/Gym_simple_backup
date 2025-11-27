@@ -1,7 +1,7 @@
 package com.matsuzaka.gs_backend.controller;
 
 
-import com.matsuzaka.gs_backend.dto.response.MemberProfileResponse;
+import com.matsuzaka.gs_backend.dto_vo.response.MemberProfileResponse;
 import com.matsuzaka.gs_backend.service.MemberService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;

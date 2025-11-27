@@ -1,7 +1,7 @@
 package com.matsuzaka.gs_backend.service;
 
-import com.matsuzaka.gs_backend.dto.request.CreateOrderRequest;
-import com.matsuzaka.gs_backend.dto.response.OrderResponse;
+import com.matsuzaka.gs_backend.dto_vo.request.CreateOrderRequest;
+import com.matsuzaka.gs_backend.dto_vo.response.OrderResponse;
 import com.matsuzaka.gs_backend.model.entity.TicketOrder;
 import java.util.List;
 import java.util.Optional;
