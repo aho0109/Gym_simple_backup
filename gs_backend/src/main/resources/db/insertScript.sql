@@ -49,10 +49,11 @@ INSERT INTO scanner (id, name, facility, purpose) VALUES
 
 -- ============================================
 -- 初始化帳號資料 $2a$10$Gqesun/rw1TFjnZsFlqB3ukXVBg545/qYQXea0MOYKZUPkAr9tdnK
+-- 密碼皆為 "password123"
 -- ============================================
 INSERT INTO member (name, phone, email, password, role, created_time, updated_time, is_enabled) VALUES
-    ('李宗達', '0912345678', 'matsuzakajin@gmail.com', '$2a$10$Gqesun/rw1TFjnZsFlqB3ukXVBg545/qYQXea0MOYKZUPkAr9tdnK', 'ROLE_ADMIN', NOW(), NOW(), TRUE),
-    ('莊宜蓁', '0987654321', 'user@gmail.com', '$2a$10$Gqesun/rw1TFjnZsFlqB3ukXVBg545/qYQXea0MOYKZUPkAr9tdnK', 'ROLE_USER', NOW(), NOW(), TRUE);
+    ('測試ADMIN', '0911222333', 'admin@example.com', '$2a$10$kXCc0LQRI1VvOdV.1LRHCetprYJ//sbj4ImFoo3DDD.7avifuLXNi', 'ROLE_ADMIN', NOW(), NOW(), TRUE),
+    ('測試USER', '0933222111', 'user@example.com', '$2a$10$Hr0CxHftcKzxn8qt8csdYeT4z7lJuAeImbTW01ov4Z1z99eCkCezy', 'ROLE_USER', NOW(), NOW(), TRUE);
 
 -- ============================================
 -- 初始化點數帳戶表

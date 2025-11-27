@@ -89,6 +89,13 @@ public class AuthService {
      */
     @Transactional
     public AuthResult login(LoginRequest request) {
+        // 0. 先檢查 Email 是否存在
+        Member member = memberRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new AuthException("信箱:" + request.getEmail() + " 尚未註冊"));
+        // 0. 檢查帳號是否啟用
+        if (!member.isEnabled()) {
+            throw new AuthException("帳號已被停用，請聯繫客服");
+        }
         // 1. 使用 Spring Security 的 AuthenticationManager 進行驗證
         // 這會自動呼叫 UserDetailsServiceImpl.loadUserByUsername 並比對密碼
         try {
@@ -96,12 +103,13 @@ public class AuthService {
                     new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
             );
         } catch (BadCredentialsException e) {
+            System.out.println(e.getMessage());
             throw new AuthException("帳號或密碼錯誤");
         }
 
         // 2. 驗證通過，從 DB 抓取 Member
-        Member member = memberRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + request.getEmail()));
+        /*Member member = memberRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + request.getEmail()));*/
 
         /*
         // 3. 產生 Access Token (JWT)

@@ -3,6 +3,8 @@ package com.matsuzaka.gs_backend.security;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -12,27 +14,30 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.List;
 
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity // 啟用 @PreAuthorize 等方法級別的安全註解
 public class SecurityConfig {
 
-    // (下一步我們會建立 JwtAuthFilter)
-    // private final JwtAuthFilter jwtAuthFilter;
+    private final JwtAuthFilter jwtAuthFilter;
 
-    // (來自 UserDetailsServiceImpl)
-    private final MyUDServiceImpl userDetailsService;
+    // ⭐ 修改這裡：使用介面 UserDetailsService，而不是實作類別 MyUDServiceImpl
+    // Spring 會自動找到你的 MyUDServiceImpl Bean (只要它是唯一的 UserDetailsService 實作)
+    private final UserDetailsService userDetailsService;
 
     /**
      * 最佳實踐：使用建構子注入 (Constructor Injection)
      * Spring 會自動將 JwtAuthFilter 和 UserDetailsService 的 Bean 注入進來。
      */
-    public SecurityConfig(
-            // JwtAuthFilter jwtAuthFilter,  // (下一步才會取消註解)
-            MyUDServiceImpl userDetailsService
-    ) {
-        // this.jwtAuthFilter = jwtAuthFilter;
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter, MyUDServiceImpl userDetailsService) {
+        this.jwtAuthFilter = jwtAuthFilter;
         this.userDetailsService = userDetailsService;
     }
 
@@ -63,6 +68,19 @@ public class SecurityConfig {
     }
 
     /**
+     * 核心：定義 AuthenticationProvider (身份驗證提供者)
+     * 這個 Bean 告訴 Spring Security 如何取得使用者資料和如何驗證密碼。
+     * 我們使用 DaoAuthenticationProvider，並注入我們的 UserDetailsService 和 PasswordEncoder。
+     */
+    @Bean
+    public AuthenticationProvider authenticationProvider() {
+        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
+        authProvider.setUserDetailsService(userDetailsService);
+        authProvider.setPasswordEncoder(passwordEncoder());
+        return authProvider;
+    }
+
+    /**
      * 核心：SecurityFilterChain (安全過濾鏈)
      * 這是 Spring Security 的主要設定，決定了哪個 API 該放行，哪個該攔截。
      */
@@ -72,6 +90,8 @@ public class SecurityConfig {
                 // 1. 停用 CSRF (Cross-Site Request Forgery)
                 // 因為我們使用 JWT，是無狀態的，不需要 CSRF 保護
                 .csrf(csrf -> csrf.disable())
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+
 
                 // 2. 定義 API 的授權規則
                 .authorizeHttpRequests(authz -> authz
@@ -80,7 +100,8 @@ public class SecurityConfig {
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/refresh", // 重點，如果 access token 過期，可以用 refresh token 換新的，所以這裡必須要放行
                                 "/api/v1/auth/logout",
-                                "/hello/**"
+                                "/hello/**",
+                                "/error"
                         ).permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**").permitAll()
                         .requestMatchers("/index.html").permitAll()
@@ -91,11 +112,28 @@ public class SecurityConfig {
                 // 這是 JWT 架構的關鍵，伺服器「不」儲存 session
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-                );
+                )
+                // 4. 設定我們的 AuthenticationProvider
+                .authenticationProvider(authenticationProvider())
+                // 5. 在 UsernamePasswordAuthenticationFilter 前加入我們的 JWT 過濾器
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
-        // 4. (下一步) 在這裡加入你的 JWT 過濾器
-        // http.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+
 
         return http.build();
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        // 允許的前端網域 (開發環境)
+        configuration.setAllowedOrigins(List.of("http://localhost:5173", "http://localhost:3000", "http://127.0.0.1:5500"));
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        configuration.setAllowedHeaders(List.of("*"));
+        configuration.setAllowCredentials(true); // 關鍵：允許攜帶 Cookie
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
     }
 }

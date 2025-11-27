@@ -14,5 +14,6 @@ public interface PointLogService {
     PointLog save(PointLog pointLog);
     void deleteById(Long id);
 
-    Page<PointLogResponse> getMyPointLogs(Long pointAccountId, Pageable pageable);
+    Page<PointLogResponse> getMyPointLogs(Pageable pageable);
+    List<PointLogResponse> getMyPointLogs();
 }

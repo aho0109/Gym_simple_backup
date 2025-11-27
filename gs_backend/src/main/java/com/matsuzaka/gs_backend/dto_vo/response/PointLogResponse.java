@@ -12,7 +12,10 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 public class PointLogResponse {
     private String id;
-    private String type;
+
+    private String type; // 英文類型
+    private String typeDescription; // 中文描述
+
     private BigDecimal amount;
     private BigDecimal balanceAfter;
     private String description;

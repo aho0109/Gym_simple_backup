@@ -3,6 +3,10 @@ package com.matsuzaka.gs_backend.controller;
 import com.matsuzaka.gs_backend.dto_vo.response.PointLogResponse;
 import com.matsuzaka.gs_backend.model.entity.PointLog;
 import com.matsuzaka.gs_backend.service.PointLogService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -59,13 +63,25 @@ public class PointLogController {
     }
 
     /**
-     * 查詢點數異動紀錄
+     * 查詢目前會員的點數異動紀錄（分頁模式）。
+     * 例如：GET /api/points/logs?page=0&size=20&sort=createdTime,desc
      */
     @GetMapping("/logs")
     @Transactional(readOnly = true)
-    public ResponseEntity<List<PointLogResponse>> getMyPointLogs() {
+    public ResponseEntity<Page<PointLogResponse>> getMyPointLogs(
+            @PageableDefault(size = 20, sort = "createdTime", direction = Sort.Direction.DESC) Pageable pageable) {
 
+        Page<PointLogResponse> page = pointLogService.getMyPointLogs(pageable);
+        return ResponseEntity.ok(page);
+    }
 
-        return null;
+    /**
+     * 查詢目前會員的點數異動紀錄（全部，給簡單歷史查詢用）。
+     */
+    @GetMapping("/logs/all")
+    @Transactional(readOnly = true)
+    public ResponseEntity<List<PointLogResponse>> getMyPointLogList() {
+        List<PointLogResponse> list = pointLogService.getMyPointLogs();
+        return ResponseEntity.ok(list);
     }
 }

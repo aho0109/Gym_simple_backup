@@ -66,12 +66,22 @@ public class PointLog {
         如果你需要儲存小寫或自訂字串（例如 "import"），要另外實作 AttributeConverter 或在 enum 裡加欄位並做轉換。*/
     // 這裏的 enum 因為 PointLog 是唯一使用它們的實體，所以直接放在這裡定義。
     public enum Type {
-        REWARD_PURCHASE, // 購買票券獲得點數
-        REWARD_ENTRY, // 進場使用設施獲得點數
-        IMPORT, // 點數匯入(從中央點數平台)
-        REDEEM, // 點數兌換(運動中心內部消費時)
-        EXPORT, // 點數匯出(到中央點數平台)
-        SYSTEM_ADJUSTMENT // 系統調整(管理員手動增減點數)
+        REWARD_PURCHASE("購買票券獲得點數"),
+        REWARD_ENTRY("進場使用設施獲得點數"),
+        IMPORT("點數匯入"),
+        REDEEM("點數兌換"),
+        EXPORT("點數匯出"),
+        SYSTEM_ADJUSTMENT("系統調整");
+
+        private final String description;
+
+        Type(String description) {
+            this.description = description;
+        }
+
+        public String getDescription() {
+            return description;
+        }
     }
 
     public enum Status {

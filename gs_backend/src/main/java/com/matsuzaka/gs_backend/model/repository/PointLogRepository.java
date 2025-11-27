@@ -12,8 +12,10 @@ import java.util.List;
 public interface PointLogRepository extends JpaRepository<PointLog, Long> {
 
     // Repository 回傳 Page<Entity>；Service 接受 Pageable 並回傳 Page<DTO>（或自定義分頁回應物件）
-    Page<PointLog> findByPointAccountIdOrderByCreatedTimeDesc(Long pointAccountId,
-                                                              Pageable pageable);
+    Page<PointLog> findByPointAccountIdOrderByCreatedTimeDesc(Long pointAccountId, Pageable pageable);
+    // 用於不分頁的情況
+    List<PointLog> findByPointAccountIdOrderByCreatedTimeDesc(Long pointAccountId);
+
 
 
 }
