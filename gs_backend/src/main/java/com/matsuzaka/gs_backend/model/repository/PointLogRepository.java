@@ -16,6 +16,8 @@ public interface PointLogRepository extends JpaRepository<PointLog, Long> {
     // 用於不分頁的情況
     List<PointLog> findByPointAccountIdOrderByCreatedTimeDesc(Long pointAccountId);
 
-
-
+    /**
+     * 查詢會員的點數異動記錄（透過 PointAccount）
+     */
+    Page<PointLog> findByPointAccountMemberIdOrderByCreatedTimeDesc(Long memberId, Pageable pageable);
 }
