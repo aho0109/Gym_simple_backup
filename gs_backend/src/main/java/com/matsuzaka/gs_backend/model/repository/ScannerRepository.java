@@ -5,5 +5,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface ScannerRepository extends JpaRepository<Scanner, Long> {
+public interface ScannerRepository extends JpaRepository<Scanner, String> {
 }

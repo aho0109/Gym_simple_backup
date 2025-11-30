@@ -1,56 +1,56 @@
-//package com.matsuzaka.gs_backend.controller;
-//
-//import com.matsuzaka.gs_backend.model.entity.Scanner;
-//import com.matsuzaka.gs_backend.service.ScannerService;
-//import org.springframework.beans.factory.annotation.Autowired;
-//import org.springframework.http.ResponseEntity;
-//import org.springframework.web.bind.annotation.*;
-//
-//import java.util.List;
-//import java.util.Optional;
-//
-//@RestController
-//@RequestMapping("/api/scanners")
-//public class ScannerController {
-//
-//    @Autowired
-//    private ScannerService scannerService;
-//
-//    @GetMapping
-//    public List<Scanner> getAllScanners() {
-//        return scannerService.findAll();
-//    }
-//
-//    @GetMapping("/{id}")
-//    public ResponseEntity<Scanner> getScannerById(@PathVariable Long id) {
-//        Optional<Scanner> scanner = scannerService.findById(id);
-//        return scanner.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
-//    }
-//
-//    @PostMapping
-//    public Scanner createScanner(@RequestBody Scanner scanner) {
-//        return scannerService.save(scanner);
-//    }
-//
-//    @PutMapping("/{id}")
-//    public ResponseEntity<Scanner> updateScanner(@PathVariable Long id, @RequestBody Scanner scannerDetails) {
-//        Optional<Scanner> scannerOptional = scannerService.findById(id);
-//        if (scannerOptional.isPresent()) {
-//            Scanner scanner = scannerOptional.get();
-//            // Update fields as needed
-//            return ResponseEntity.ok(scannerService.save(scanner));
-//        } else {
-//            return ResponseEntity.notFound().build();
-//        }
-//    }
-//
-//    @DeleteMapping("/{id}")
-//    public ResponseEntity<Void> deleteScanner(@PathVariable Long id) {
-//        if (scannerService.findById(id).isPresent()) {
-//            scannerService.deleteById(id);
-//            return ResponseEntity.noContent().build();
-//        } else {
-//            return ResponseEntity.notFound().build();
-//        }
-//    }
-//}
+package com.matsuzaka.gs_backend.controller;
+
+import com.matsuzaka.gs_backend.dto_vo.request.ScanQrRequest;
+import com.matsuzaka.gs_backend.dto_vo.response.ScanResultResponse;
+import com.matsuzaka.gs_backend.service.EntryLogService;
+import com.matsuzaka.gs_backend.util.ApiResponse;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+/**
+ * 掃描器控制器
+ * 提供進出場掃描器使用的 API
+ * 注意：此 API 應該由掃描器設備呼叫，建議使用獨立的認證機制（如 API Key）
+ */
+@RestController
+@RequestMapping("/api/v1/scanner")
+@RequiredArgsConstructor
+public class ScannerController {
+
+    private final EntryLogService entryLogService;
+
+    /**
+     * 掃碼進場
+     * 掃描器設備呼叫此 API 處理會員進場
+     */
+    @PostMapping("/scan-entry")
+    public ResponseEntity<ApiResponse<ScanResultResponse>> scanEntry(
+            @Valid @RequestBody ScanQrRequest request) {
+
+        ScanResultResponse result = entryLogService.processEntry(
+                request.getQrToken(),
+                request.getScannerId()
+        );
+
+        return ResponseEntity.ok(ApiResponse.success(result));
+    }
+
+    /**
+     * 掃碼離場
+     * 掃描器設備呼叫此 API 處理會員離場
+     */
+    @PostMapping("/scan-exit")
+    public ResponseEntity<ApiResponse<ScanResultResponse>> scanExit(
+            @Valid @RequestBody ScanQrRequest request) {
+
+        ScanResultResponse result = entryLogService.processExit(
+                request.getQrToken(),
+                request.getScannerId()
+        );
+
+        return ResponseEntity.ok(ApiResponse.success(result));
+    }
+}
+

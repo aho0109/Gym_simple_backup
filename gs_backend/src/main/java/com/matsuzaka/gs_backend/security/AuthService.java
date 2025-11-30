@@ -235,9 +235,18 @@ public class AuthService {
     }
 
     /**
-     * 場景 1: 【建立關聯專用】 (效能最高 - 0 SQL)
-     * 適用於：createOrder, writeLog 等只需要 FK 的操作。
-     * Hibernate 只會建立一個 Proxy，不會真的去查 DB。
+     * 取得當前登入會員的 ID
+     * 最輕量的方法，直接從 Principal 取得 ID
+     */
+    public Long getCurrentMemberId() {
+        return getPrincipal().getMemberId();
+    }
+
+    /**
+     * 場景 1: 【外鍵設定專用】 (效能最佳)
+     * 適用於：建立訂單、新增票券、記錄日誌等需要設定 FK 的場景。
+     * 不會發送 SELECT 查詢，只會拿到 Hibernate Proxy。
+     * 來源是 getPrincipal 所得到的 Member ID。
      */
     public Member getCurrentMemberReference() {
         try {

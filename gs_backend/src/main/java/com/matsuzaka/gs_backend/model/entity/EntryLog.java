@@ -36,11 +36,15 @@ public class EntryLog {
     private Facility facility;
 
     @ManyToOne
-    @JoinColumn(name = "qr_info_id", nullable = false)
+    @JoinColumn(name = "entry_qr_info_id", nullable = false)
     private QrInfo entryQrInfo;
 
     @Column(nullable = false)
     private LocalDateTime entryTime;
+
+    @ManyToOne
+    @JoinColumn(name = "exit_qr_info_id")
+    private QrInfo exitQrInfo;
 
     private LocalDateTime exitTime;
 
