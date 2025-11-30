@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDateTime;
 
 @Entity
@@ -13,6 +14,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class UserOAuthBinding {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -21,6 +23,7 @@ public class UserOAuthBinding {
     @JoinColumn(name="member_id", nullable = false)
     private Member member;
 
+    //@Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 50)
     private String provider;
 
@@ -43,4 +46,16 @@ public class UserOAuthBinding {
     private String refreshToken;
 
     private LocalDateTime refreshTokenExpireTime;
+
+    /**
+     * 日後若要改成枚舉
+     * OAuth Provider 枚舉
+     * 支援多種第三方登入平台
+     */
+    public enum Provider {
+        GOOGLE,              // Google OAuth 2.0
+        LINE,                // LINE Login
+        FACEBOOK,            // Facebook Login
+        CENTRAL_POINT_SYSTEM // 中央點數平台 OAuth 2.0
+    }
 }

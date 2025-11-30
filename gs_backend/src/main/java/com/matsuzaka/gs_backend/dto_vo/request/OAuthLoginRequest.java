@@ -8,8 +8,8 @@ import jakarta.validation.constraints.NotBlank;
  */
 @Data
 public class OAuthLoginRequest {
-    @NotBlank(message = "ID Token 不可為空")
-    private String idToken;
+    @NotBlank(message = "accessToken 不可為空")
+    private String accessToken;
 
 }
 
