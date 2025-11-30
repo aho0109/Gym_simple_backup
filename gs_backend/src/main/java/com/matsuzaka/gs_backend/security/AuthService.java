@@ -301,6 +301,14 @@ public class AuthService {
     }
 
     /**
+     * 公開方法：供 OAuth 服務使用
+     * 為指定會員產生 Tokens
+     */
+    public AuthResult generateTokensForMember(Member member) {
+        return generateTokens(member);
+    }
+
+    /**
      * 私有輔助方法：產生並存儲 Refresh Token
      * @return 回傳明文的 Refresh Token 給前端
      */

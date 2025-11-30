@@ -100,6 +100,7 @@ public class SecurityConfig {
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/refresh", // 重點，如果 access token 過期，可以用 refresh token 換新的，所以這裡必須要放行
                                 "/api/v1/auth/logout",
+                                "/api/v1/oauth/google/login", // Google OAuth 登入放行
                                 "/api/v1/scanner/**", // 掃描器 API 放行（TODO: 後續應該使用 API Key 認證）
                                 "/api/v1/payments/callback", // 綠界回調必須放行
                                 "/hello/**",
