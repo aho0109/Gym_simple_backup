@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Console Test</title>
+</head>
+<body>
+  <h1>Console 测试页面</h1>
+  <button onclick="testConsole()">点击测试 Console</button>
+  <script>
+    console.log('页面加载时的 console.log');
+    console.warn('页面加载时的 console.warn');
+    console.error('页面加载时的 console.error');
+    function testConsole() {
+      console.log('✅ Console.log 正常工作！');
+      console.warn('⚠️ Console.warn 正常工作！');
+      console.error('❌ Console.error 正常工作！');
+      alert('请检查浏览器 Console');
+    }
+    // 测试是否有其他代码覆盖了 console
+    console.log('Console 对象:', console);
+    console.log('Console.log 类型:', typeof console.log);
+  </script>
+</body>
+</html>

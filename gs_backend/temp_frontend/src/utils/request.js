@@ -65,9 +65,9 @@ api.interceptors.response.use(
 
     const originalRequest = error.config
 
-    // Token 過期，嘗試刷新
+    // Token 過期或無效，嘗試刷新
     if (error.response?.status === 401 && !originalRequest._retry) {
-      console.log('🔄 Token 過期，嘗試刷新...')
+      console.log('🔄 Token 過期或無效，嘗試刷新...')
 
       if (isRefreshing) {
         console.log('⏳ 已在刷新中，加入隊列...')
@@ -120,9 +120,21 @@ api.interceptors.response.use(
         refreshSubscribers = []
         localStorage.removeItem('accessToken')
         localStorage.removeItem('user')
-        console.log('🔒 導向登入頁')
+        console.log('🔒 Token 無效，導向登入頁')
         router.push('/login')
         return Promise.reject(refreshError)
+      }
+    }
+
+    // 403 錯誤且錯誤訊息包含 JWT 相關 → 可能是簽名錯誤
+    if (error.response?.status === 403) {
+      const errorMsg = error.response?.data?.message || error.message || ''
+      if (errorMsg.includes('JWT') || errorMsg.includes('signature')) {
+        console.error('❌ JWT 簽名錯誤，清除舊 Token 並導向登入頁')
+        localStorage.removeItem('accessToken')
+        localStorage.removeItem('user')
+        router.push('/login')
+        return Promise.reject(new Error('Token 簽名驗證失敗，請重新登入'))
       }
     }
 

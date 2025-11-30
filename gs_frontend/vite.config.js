@@ -18,6 +18,18 @@ export default defineConfig({
         changeOrigin: true
       }
     }
+  },
+  build: {
+    minify: 'terser',
+    terserOptions: {
+      compress: {
+        drop_console: false,  // 不移除 console
+        drop_debugger: false  // 不移除 debugger
+      }
+    }
+  },
+  esbuild: {
+    drop: []  // 開發模式不移除任何內容
   }
 })
 

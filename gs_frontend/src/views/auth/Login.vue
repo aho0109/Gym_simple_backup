@@ -8,20 +8,20 @@
           <div class="form-group">
             <label>Email</label>
             <input
-              v-model="form.email"
-              type="email"
-              placeholder="請輸入 Email"
-              required
+                v-model="form.email"
+                type="email"
+                placeholder="請輸入 Email"
+                required
             />
           </div>
 
           <div class="form-group">
             <label>密碼</label>
             <input
-              v-model="form.password"
-              type="password"
-              placeholder="請輸入密碼"
-              required
+                v-model="form.password"
+                type="password"
+                placeholder="請輸入密碼"
+                required
             />
           </div>
 
@@ -53,7 +53,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
@@ -67,6 +67,14 @@ const form = ref({
 
 const loading = ref(false)
 const errorMessage = ref('')
+
+// 組件掛載時清除舊的 Token（避免簽名不匹配）
+onMounted(() => {
+  console.log('🧹 登入頁面：清除舊的認證數據')
+  localStorage.removeItem('accessToken')
+  localStorage.removeItem('user')
+  // 不清除整個 localStorage，以免影響其他數據
+})
 
 const handleLogin = async () => {
   loading.value = true
