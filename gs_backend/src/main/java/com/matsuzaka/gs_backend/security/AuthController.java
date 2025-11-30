@@ -134,9 +134,10 @@ public class AuthController {
         ResponseCookie cookie = ResponseCookie.from(REFRESH_TOKEN_COOKIE_NAME, result.getRefreshToken())
                 .httpOnly(true)
                 .secure(false) // 開發環境 false (localhost), 生產環境 true (https)
-                .path(REFRESH_TOKEN_PATH) // 限制 Cookie 只在 /refresh 路徑下發送，其他 API 請求不會帶此 Cookie，節省頻寬並增加安全
-                .maxAge(REFRESH_TOKEN_MAX_AGE)
-                .sameSite("Strict") // 防止 CSRF
+                //.path(REFRESH_TOKEN_PATH) // 限制 Cookie 只在 /refresh 路徑下發送，其他 API 請求不會帶此 Cookie，節省頻寬並增加安全
+                .path("/") // 修改：設為根路徑，讓所有請求都能帶上 Cookie（簡化且更可靠）
+                //.sameSite("Strict") // 防止 CSRF
+                .sameSite("Lax") // 修改：從 Strict 改為 Lax，Strict 在某些情況下太嚴格
                 .build();
 
         // 2. 建立 Response Body (只含 Access Token)

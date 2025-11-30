@@ -1,0 +1,96 @@
+<template>
+  <div class="profile-page">
+    <h1>個人資料</h1>
+
+    <div v-if="loading" class="loading">載入中...</div>
+
+    <div v-else-if="user" class="profile-card">
+      <div class="profile-item">
+        <span class="label">姓名</span>
+        <span class="value">{{ user.name }}</span>
+      </div>
+      <div class="profile-item">
+        <span class="label">Email</span>
+        <span class="value">{{ user.email }}</span>
+      </div>
+      <div class="profile-item">
+        <span class="label">手機</span>
+        <span class="value">{{ user.phone }}</span>
+      </div>
+      <div class="profile-item">
+        <span class="label">角色</span>
+        <span class="value">{{ user.role === 'ROLE_ADMIN' ? '管理員' : '一般會員' }}</span>
+      </div>
+      <div class="profile-item">
+        <span class="label">註冊時間</span>
+        <span class="value">{{ formatTime(user.createdTime) }}</span>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted } from 'vue'
+import { getProfile } from '@/api/auth'
+
+const user = ref(null)
+const loading = ref(true)
+
+const loadProfile = async () => {
+  loading.value = true
+  try {
+    const response = await getProfile()
+    if (response.data.code === 200) {
+      user.value = response.data.data
+    }
+  } catch (error) {
+    console.error('載入個人資料失敗', error)
+  } finally {
+    loading.value = false
+  }
+}
+
+const formatTime = (time) => {
+  return new Date(time).toLocaleDateString('zh-TW')
+}
+
+onMounted(() => {
+  loadProfile()
+})
+</script>
+
+<style scoped>
+.profile-page {
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.profile-card {
+  background: white;
+  border-radius: 8px;
+  padding: 30px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.profile-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.profile-item:last-child {
+  border-bottom: none;
+}
+
+.label {
+  color: #666;
+  font-weight: 500;
+}
+
+.value {
+  color: #333;
+}
+</style>
+
