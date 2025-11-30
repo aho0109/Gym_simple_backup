@@ -88,14 +88,26 @@ public class JwtService {
      * 建立 Token
      */
     private String buildToken(Map<String, Object> extraClaims, UserDetails userDetails, long expiration) {
-        return Jwts.builder()
+        System.out.println("🔨 buildToken - 開始生成 Token");
+        System.out.println("👤 使用者: " + userDetails.getUsername());
+        System.out.println("🔑 使用密鑰: " + jwtSecretKey);
+        System.out.println("⏰ 過期時間(ms): " + expiration);
+
+        String token = Jwts.builder()
                 .claims(extraClaims)                                  // 設置額外的 claims (例如 roles)
                 .subject(userDetails.getUsername())                   // 將 email 設為 Subject
-                .issuedAt(new  Date(System.currentTimeMillis()))      // 設定發行時間
+                .issuedAt(new Date(System.currentTimeMillis()))      // 設定發行時間
                 .expiration(new Date(System.currentTimeMillis() + expiration)) // 設定過期時間
                 // .signWith(getSigningKey(), SignatureAlgorithm.HS512)
-                .signWith(getSigningKeyOrig())         // 不明確指定演算法，而是透過 getSigningKeyOrig 方法返回的 Key 物件（內含密鑰、判斷後指定的演算法）來決定演算法。
+                // 關鍵修復：使用 getSigningKeyAfter64() 保持與驗證時一致
+                .signWith(getSigningKeyAfter64())
                 .compact();
+
+        System.out.println("✅ Token 生成完成");
+        System.out.println("📝 Token 長度: " + token.length());
+        System.out.println("📝 Token 前30字元: " + token.substring(0, Math.min(30, token.length())));
+
+        return token;
     }
 
     /**
@@ -107,20 +119,52 @@ public class JwtService {
     // 用場景包括從 JWT token 中提取用戶名、角色、過期時間或其他自定義 claim，以進行驗證或業務邏輯處理。
     public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
         final Claims claims = extractAllClaims(token);
+        System.out.println("🔍 extractClaim - 提取的 Claims: " + claims);
         return claimsResolver.apply(claims);
     }
 
     //
+
     /**
      * 解析 Token 並獲取所有的 Claims
      */
     private Claims extractAllClaims(String token) {
+        /* 原版，沒有除錯
         return Jwts.parser()
                 //.setSigningKey(getSigningKeyAfter64())
                 .verifyWith((SecretKey) getSigningKeyAfter64())
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
+        */
+        System.out.println("🔍 extractAllClaims - 開始解析 Token");
+        System.out.println("📝 Token 長度: " + token.length());
+        System.out.println("📝 Token 前30字元: " + token.substring(0, Math.min(30, token.length())));
+        System.out.println("🔑 密鑰設定: " + jwtSecretKey);
+        System.out.println("🔑 密鑰長度: " + jwtSecretKey.length());
+
+        try {
+            Key signingKey = getSigningKeyAfter64();
+            System.out.println("✅ 簽名密鑰已生成: " + signingKey.getAlgorithm());
+
+            Claims claims = Jwts.parser()
+                    .verifyWith((SecretKey) signingKey)
+                    .build()
+                    .parseSignedClaims(token)
+                    .getPayload();
+
+            System.out.println("✅ Token 解析成功");
+            System.out.println("📋 Subject: " + claims.getSubject());
+            System.out.println("📋 Issued At: " + claims.getIssuedAt());
+            System.out.println("📋 Expiration: " + claims.getExpiration());
+
+            return claims;
+        } catch (Exception e) {
+            System.err.println("❌ Token 解析失敗: " + e.getClass().getName());
+            System.err.println("❌ 錯誤訊息: " + e.getMessage());
+            e.printStackTrace();
+            throw e;
+        }
     }
     // 因為你簽名是用 HMAC（對稱金鑰），所以 verifyWith() 需要 SecretKey。
     // publicKey 只用在 RSA/ECDSA（非對稱）簽名。
