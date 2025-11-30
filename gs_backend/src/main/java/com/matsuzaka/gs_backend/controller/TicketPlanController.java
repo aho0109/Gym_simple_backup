@@ -1,62 +1,51 @@
 package com.matsuzaka.gs_backend.controller;
 
 import com.matsuzaka.gs_backend.dto_vo.response.TicketPlanResponse;
-import com.matsuzaka.gs_backend.model.entity.TicketPlan;
+import com.matsuzaka.gs_backend.model.entity.Facility;
 import com.matsuzaka.gs_backend.service.TicketPlanService;
+import com.matsuzaka.gs_backend.util.ApiResponse;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
 
+/**
+ * 票券方案控制器（使用者端）
+ */
 @RestController
-@RequestMapping("/api/ticket-plans")
+@RequestMapping("/api/v1/ticket-plans")
+@RequiredArgsConstructor
 public class TicketPlanController {
 
-    private final  TicketPlanService ticketPlanService;
+    private final TicketPlanService ticketPlanService;
 
-    public TicketPlanController(TicketPlanService ticketPlanService) {
-        this.ticketPlanService = ticketPlanService;
-    }
-
-    // 1. 查詢所有上架方案 (Public)
-    @GetMapping
-    public ResponseEntity<List<TicketPlanResponse>> getActivePlans() {
-        return ResponseEntity.ok(ticketPlanService.getActivePlans());
-    }
-
-    @GetMapping("/{id}")
-    public ResponseEntity<TicketPlanResponse> getTicketPlanById(@PathVariable Long id) {
-        Optional<TicketPlanResponse> ticketPlan = ticketPlanService.findById(id);
-        return ticketPlan.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
-    }
-
-    @PostMapping
-    public TicketPlan createTicketPlan(@RequestBody TicketPlan ticketPlan) {
-        return ticketPlanService.save(ticketPlan);
-    }
-
-    /*
-    @PutMapping("/{id}")
-    public ResponseEntity<TicketPlan> updateTicketPlan(@PathVariable Long id, @RequestBody TicketPlan ticketPlanDetails) {
-        Optional<TicketPlan> ticketPlanOptional = ticketPlanService.findById(id);
-        if (ticketPlanOptional.isPresent()) {
-            TicketPlan ticketPlan = ticketPlanOptional.get();
-            // Update fields as needed
-            return ResponseEntity.ok(ticketPlanService.save(ticketPlan));
-        } else {
-            return ResponseEntity.notFound().build();
-        }
-    }
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteTicketPlan(@PathVariable Long id) {
-        if (ticketPlanService.findById(id).isPresent()) {
-            ticketPlanService.deleteById(id);
-            return ResponseEntity.noContent().build();
-        } else {
-            return ResponseEntity.notFound().build();
-        }
-    }
+    /**
+     * 查詢所有上架方案
      */
+    @GetMapping
+    public ResponseEntity<ApiResponse<List<TicketPlanResponse>>> getActivePlans() {
+        List<TicketPlanResponse> plans = ticketPlanService.getActivePlans();
+        return ResponseEntity.ok(ApiResponse.success(plans));
+    }
+
+    /**
+     * 查詢特定場域的上架方案
+     */
+    @GetMapping("/facility/{facility}")
+    public ResponseEntity<ApiResponse<List<TicketPlanResponse>>> getPlansByFacility(
+            @PathVariable Facility facility) {
+        List<TicketPlanResponse> plans = ticketPlanService.getActivePlansByFacility(facility);
+        return ResponseEntity.ok(ApiResponse.success(plans));
+    }
+
+    /**
+     * 查詢單個方案詳情
+     */
+    @GetMapping("/{planId}")
+    public ResponseEntity<ApiResponse<TicketPlanResponse>> getPlanDetail(
+            @PathVariable Long planId) {
+        TicketPlanResponse plan = ticketPlanService.getPlanDetail(planId);
+        return ResponseEntity.ok(ApiResponse.success(plan));
+    }
 }

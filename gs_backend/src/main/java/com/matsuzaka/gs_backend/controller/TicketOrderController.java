@@ -2,64 +2,93 @@ package com.matsuzaka.gs_backend.controller;
 
 import com.matsuzaka.gs_backend.dto_vo.request.CreateOrderRequest;
 import com.matsuzaka.gs_backend.dto_vo.response.OrderResponse;
-import com.matsuzaka.gs_backend.model.entity.TicketOrder;
+import com.matsuzaka.gs_backend.security.AuthService;
 import com.matsuzaka.gs_backend.service.TicketOrderService;
+import com.matsuzaka.gs_backend.util.ApiResponse;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
 
+/**
+ * 訂單控制器
+ */
 @RestController
-@RequestMapping("/api/ticket-orders")
+@RequestMapping("/api/v1/ticket-orders")
+@RequiredArgsConstructor
 public class TicketOrderController {
 
-    private final  TicketOrderService ticketOrderService;
+    private final TicketOrderService ticketOrderService;
+    private final AuthService authService;
 
-    public TicketOrderController(TicketOrderService ticketOrderService) {
-        this.ticketOrderService = ticketOrderService;
-    }
-
-    @GetMapping
-    public List<TicketOrder> getAllTicketOrders() {
-        return ticketOrderService.findAll();
-    }
-
-    @GetMapping("/{id}")
-    public ResponseEntity<TicketOrder> getTicketOrderById(@PathVariable Long id) {
-        Optional<TicketOrder> ticketOrder = ticketOrderService.findById(id);
-        return ticketOrder.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
-    }
-
-    @PutMapping("/{id}")
-    public ResponseEntity<TicketOrder> updateTicketOrder(@PathVariable Long id, @RequestBody TicketOrder ticketOrderDetails) {
-        Optional<TicketOrder> ticketOrderOptional = ticketOrderService.findById(id);
-        if (ticketOrderOptional.isPresent()) {
-            TicketOrder ticketOrder = ticketOrderOptional.get();
-            // Update fields as needed
-            return ResponseEntity.ok(ticketOrderService.save(ticketOrder));
-        } else {
-            return ResponseEntity.notFound().build();
-        }
-    }
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteTicketOrder(@PathVariable Long id) {
-        if (ticketOrderService.findById(id).isPresent()) {
-            ticketOrderService.deleteById(id);
-            return ResponseEntity.noContent().build();
-        } else {
-            return ResponseEntity.notFound().build();
-        }
+    /**
+     * 建立訂單
+     */
+    @PostMapping
+    public ResponseEntity<ApiResponse<OrderResponse>> createOrder(
+            @Valid @RequestBody CreateOrderRequest request) {
+        OrderResponse response = ticketOrderService.createOrder(request);
+        return ResponseEntity.ok(ApiResponse.success(response));
     }
 
     /**
-     * 建立訂單 API
-     * @param request 包含建立訂單所需的資料
-     * @return 建立完成的訂單資訊
+     * 查詢我的訂單（分頁）
      */
-    @PostMapping
-    public ResponseEntity<OrderResponse> createOrder(@RequestBody CreateOrderRequest request) {
-        return ResponseEntity.ok(ticketOrderService.createOrder(request));
+    @GetMapping("/my-orders")
+    public ResponseEntity<ApiResponse<Page<OrderResponse>>> getMyOrders(
+            @PageableDefault(size = 20, sort = "createdTime", direction = Sort.Direction.DESC) Pageable pageable) {
+
+        Long memberId = authService.getCurrentMemberId();
+        Page<OrderResponse> orders = ticketOrderService.getMyOrders(memberId, pageable);
+
+        return ResponseEntity.ok(ApiResponse.success(orders));
+    }
+
+    /**
+     * 查詢我的訂單（全部，可選狀態篩選）
+     */
+    @GetMapping("/my-orders/list")
+    public ResponseEntity<ApiResponse<List<OrderResponse>>> getMyOrdersList(
+            @RequestParam(required = false) String status) {
+
+        Long memberId = authService.getCurrentMemberId();
+        List<OrderResponse> orders;
+
+        if (status != null && !status.isBlank()) {
+            orders = ticketOrderService.getMyOrdersByStatus(memberId, status);
+        } else {
+            orders = ticketOrderService.getMyOrdersList(memberId);
+        }
+
+        return ResponseEntity.ok(ApiResponse.success(orders));
+    }
+
+    /**
+     * 查詢單筆訂單詳情
+     */
+    @GetMapping("/{orderId}")
+    public ResponseEntity<ApiResponse<OrderResponse>> getOrderDetail(
+            @PathVariable Long orderId) {
+
+        Long memberId = authService.getCurrentMemberId();
+        OrderResponse order = ticketOrderService.getOrderDetail(orderId, memberId);
+
+        return ResponseEntity.ok(ApiResponse.success(order));
+    }
+
+    /**
+     * 取消訂單（僅限 PENDING 狀態）
+     */
+    @PostMapping("/{orderId}/cancel")
+    public ResponseEntity<ApiResponse<String>> cancelOrder(@PathVariable Long orderId) {
+        Long memberId = authService.getCurrentMemberId();
+        ticketOrderService.cancelOrder(orderId, memberId);
+        return ResponseEntity.ok(ApiResponse.success("訂單已取消"));
     }
 }

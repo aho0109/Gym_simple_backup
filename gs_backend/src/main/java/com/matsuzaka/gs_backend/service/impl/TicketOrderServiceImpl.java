@@ -9,6 +9,8 @@ import com.matsuzaka.gs_backend.model.repository.*;
 import com.matsuzaka.gs_backend.security.AuthService;
 import com.matsuzaka.gs_backend.service.TicketOrderService;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -202,6 +204,94 @@ public class TicketOrderServiceImpl implements TicketOrderService {
         }
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public Page<OrderResponse> getMyOrders(Long memberId, Pageable pageable) {
+        Page<TicketOrder> orders = ticketOrderRepository.findByMemberIdOrderByCreatedTimeDesc(memberId, pageable);
+        return orders.map(ticketOrderMapper::toResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getMyOrdersList(Long memberId) {
+        List<TicketOrder> orders = ticketOrderRepository.findByMemberIdOrderByCreatedTimeDesc(memberId);
+        return orders.stream()
+                .map(ticketOrderMapper::toResponse)
+                .collect(java.util.stream.Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getMyOrdersByStatus(Long memberId, String status) {
+        TicketOrder.Status orderStatus = TicketOrder.Status.valueOf(status.toUpperCase());
+        List<TicketOrder> orders = ticketOrderRepository.findByMemberIdAndStatusOrderByCreatedTimeDesc(memberId, orderStatus);
+        return orders.stream()
+                .map(ticketOrderMapper::toResponse)
+                .collect(java.util.stream.Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public OrderResponse getOrderDetail(Long orderId, Long memberId) {
+        TicketOrder order = ticketOrderRepository.findById(orderId)
+                .orElseThrow(() -> new RuntimeException("訂單不存在"));
+
+        // 驗證訂單所有權
+        if (!order.getMember().getId().equals(memberId)) {
+            throw new RuntimeException("無權查看此訂單");
+        }
+
+        return ticketOrderMapper.toResponse(order);
+    }
+
+    @Override
+    @Transactional
+    public void cancelOrder(Long orderId, Long memberId) {
+        TicketOrder order = ticketOrderRepository.findById(orderId)
+                .orElseThrow(() -> new RuntimeException("訂單不存在"));
+
+        // 驗證訂單所有權
+        if (!order.getMember().getId().equals(memberId)) {
+            throw new RuntimeException("無權操作此訂單");
+        }
+
+        // 只能取消 PENDING 狀態的訂單
+        if (order.getStatus() != TicketOrder.Status.PENDING) {
+            throw new RuntimeException("只能取消待付款的訂單");
+        }
+
+        // 檢查訂單是否已過期
+        if (order.getExpireTime().isBefore(java.time.LocalDateTime.now())) {
+            throw new RuntimeException("訂單已過期");
+        }
+
+        // 更新訂單狀態為 CANCELLED
+        order.setStatus(TicketOrder.Status.CANCELLED);
+        ticketOrderRepository.save(order);
+
+        // 如果有折抵點數，需要退還
+        if (order.getPointRedeemed() > 0) {
+            PointAccount pointAccount = pointAccountRepository.findByMemberId(memberId)
+                    .orElseThrow(() -> new RuntimeException("點數帳戶不存在"));
+
+            BigDecimal refundAmount = new BigDecimal(order.getPointRedeemed());
+            pointAccount.setBalance(pointAccount.getBalance().add(refundAmount));
+            pointAccountRepository.save(pointAccount);
+
+            // 建立點數退還記錄
+            PointLog refundLog = new PointLog();
+            refundLog.setId(java.util.UUID.randomUUID().toString());
+            refundLog.setPointAccount(pointAccount);
+            refundLog.setType(PointLog.Type.SYSTEM_ADJUSTMENT);
+            refundLog.setAmount(refundAmount);
+            refundLog.setBalanceAfter(pointAccount.getBalance());
+            refundLog.setDescription("取消訂單退還點數：訂單 #" + orderId);
+            refundLog.setRelatedTicketOrder(order);
+            refundLog.setStatus(PointLog.Status.COMPLETED);
+            pointLogRepository.save(refundLog);
+        }
+    }
+
     // --- Private Helper Methods ---
 
     // 點數回饋計算(已移到 TicketOrder Entity 的 create 方法中)
@@ -210,3 +300,4 @@ public class TicketOrderServiceImpl implements TicketOrderService {
         return price.multiply(rewardRate).setScale(1, BigDecimal.ROUND_DOWN);
     }
 }
+

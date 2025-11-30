@@ -1,16 +1,14 @@
 package com.matsuzaka.gs_backend.service;
 
-import com.matsuzaka.gs_backend.dto_vo.response.PurchasedTicketResponse;
 import com.matsuzaka.gs_backend.dto_vo.response.TicketPlanResponse;
-import com.matsuzaka.gs_backend.model.entity.TicketPlan;
-import java.util.List;
-import java.util.Optional;
+import com.matsuzaka.gs_backend.model.entity.Facility;
 
+import java.util.List;
+
+/**
+ * 票券方案服務介面
+ */
 public interface TicketPlanService {
-    List<TicketPlanResponse> findAll();
-    Optional<TicketPlanResponse> findById(Long id);
-    TicketPlan save(TicketPlan ticketPlan);
-    void deleteById(Long id);
 
     /**
      * 查詢所有上架中的方案
@@ -18,7 +16,12 @@ public interface TicketPlanService {
     List<TicketPlanResponse> getActivePlans();
 
     /**
-     * 查詢當前登入會員擁有的票券
+     * 查詢特定場域的上架方案
      */
-    List<PurchasedTicketResponse> getMyTickets();
+    List<TicketPlanResponse> getActivePlansByFacility(Facility facility);
+
+    /**
+     * 查詢單個方案詳情
+     */
+    TicketPlanResponse getPlanDetail(Long planId);
 }
