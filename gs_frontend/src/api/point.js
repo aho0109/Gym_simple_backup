@@ -7,7 +7,7 @@ import api from '@/utils/request'
  * 查詢我的點數帳戶
  */
 export function getMyPointAccount() {
-  return api.get('/point-accounts/my-account')
+  return api.get('/point-accounts/balance')
 }
 
 /**

@@ -1,12 +1,12 @@
 package com.matsuzaka.gs_backend.controller;
 
-import com.matsuzaka.gs_backend.model.entity.Member;
+import com.matsuzaka.gs_backend.dto_vo.response.PointAccountResponse;
 import com.matsuzaka.gs_backend.model.entity.PointAccount;
 import com.matsuzaka.gs_backend.model.repository.PointAccountRepository;
 import com.matsuzaka.gs_backend.model.repository.PointLogRepository;
 import com.matsuzaka.gs_backend.security.AuthService;
 import com.matsuzaka.gs_backend.service.PointAccountService;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.matsuzaka.gs_backend.util.ApiResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Optional;
 
 @RestController
-@RequestMapping("/api/point-accounts")
+@RequestMapping("/api/v1/point-accounts")
 public class PointAccountController {
 
     private final PointAccountRepository pointAccountRepository;
@@ -33,6 +33,15 @@ public class PointAccountController {
         this.pointAccountService = pointAccountService;
     }
 
+    /**
+     * 查詢我的點數帳戶
+     */
+    @GetMapping("/my-account")
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<PointAccountResponse>> getMyPointAccount() {
+        PointAccountResponse account = pointAccountService.getMyPointAccount();
+        return ResponseEntity.ok(ApiResponse.success(account));
+    }
 
     @GetMapping
     public List<PointAccount> getAllPointAccounts() {

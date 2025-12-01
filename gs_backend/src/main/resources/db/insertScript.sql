@@ -70,24 +70,24 @@ INSERT INTO point_account (member_id, balance, updated_time) VALUES
 
 -- 1) 會員 1 購買 健身房券暑假雙月促銷票 (ticket_plan_id=1)
 INSERT INTO ticket_order (member_id, ticket_plan_id, origin_price, reward_rate_id, original_reward_rate_value, point_redeemed, final_amount, point_reward, facility, status, created_time, updated_time) VALUES
-    (1, 4, 1800, 13, 1.0, 0, 1000, 100000.0, 'GYM', 'PAID', NOW(), NOW());
+    (5, 4, 1800, 13, 1.0, 0, 1000, 100000.0, 'GYM', 'PAID', NOW(), NOW());
 SET @order1_id = LAST_INSERT_ID();
 
 INSERT INTO payment (ticket_order_id, method, amount, merchant_trade_no, trade_no, payment_time, status, created_time, updated_time) VALUES
     (@order1_id, 'ECPAY_CREDIT', 1000, 'MTN20251111_0001', 'TN20251111_0001', NOW(), 'SUCCESS', NOW(), NOW());
 
 INSERT INTO purchased_ticket (ticket_order_id, member_id, ticket_plan_id, facility, payment_time, start_date, expire_date, status) VALUES
-    (@order1_id, 2, 1, 'GYM', NOW(), CURRENT_DATE, DATE_ADD(CURRENT_DATE, INTERVAL 31 DAY), 'ACTIVE');
+    (@order1_id, 5, 1, 'GYM', NOW(), CURRENT_DATE, DATE_ADD(CURRENT_DATE, INTERVAL 31 DAY), 'ACTIVE');
 
 -- 2) 會員 2 購買 游泳池券暑假雙月促銷票 (ticket_plan_id=5)
 INSERT INTO ticket_order (member_id, ticket_plan_id, origin_price, reward_rate_id, original_reward_rate_value, point_redeemed, final_amount, point_reward, facility, status, created_time, updated_time) VALUES
-    (2, 8, 1400, 14, 1.0, 0, 800, 160.0, 'SWIM', 'PAID', NOW(), NOW());
+    (6, 8, 1400, 14, 1.0, 0, 800, 160.0, 'SWIM', 'PAID', NOW(), NOW());
 SET @order2_id = LAST_INSERT_ID();
 
 INSERT INTO payment (ticket_order_id, method, amount, merchant_trade_no, trade_no, payment_time, status, created_time, updated_time) VALUES
     (@order2_id, 'ECPAY_ATM', 800, 'MTN20251111_0002', 'TN20251111_0002', NOW(), 'SUCCESS', NOW(), NOW());
 
 INSERT INTO purchased_ticket (ticket_order_id, member_id, ticket_plan_id, facility, payment_time, start_date, expire_date, status) VALUES
-    (@order2_id, 1, 5, 'SWIM', NOW(), CURRENT_DATE, DATE_ADD(CURRENT_DATE, INTERVAL 31 DAY), 'ACTIVE');
+    (@order2_id, 6, 5, 'SWIM', NOW(), CURRENT_DATE, DATE_ADD(CURRENT_DATE, INTERVAL 31 DAY), 'ACTIVE');
 
 -- End of demo purchases

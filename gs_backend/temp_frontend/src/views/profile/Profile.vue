@@ -37,16 +37,27 @@ const user = ref(null)
 const loading = ref(true)
 
 const loadProfile = async () => {
+  console.log('=== 開始載入個人資料 ===')
   loading.value = true
   try {
     const response = await getProfile()
+    console.log('個人資料回應:', response)
+    console.log('回應資料:', response.data)
+
     if (response.data.code === 200) {
       user.value = response.data.data
+      console.log('✅ 個人資料載入成功:', user.value)
+    } else {
+      console.error('❌ 個人資料載入失敗:', response.data.message)
     }
   } catch (error) {
-    console.error('載入個人資料失敗', error)
+    console.error('❌ 載入個人資料異常:', error)
+    console.error('錯誤詳情:', error.response)
   } finally {
     loading.value = false
+    console.log('=== 個人資料載入完成 ===')
+    console.log('user.value:', user.value)
+    console.log('loading.value:', loading.value)
   }
 }
 

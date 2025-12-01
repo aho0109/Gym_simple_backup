@@ -120,9 +120,11 @@ export const useAuthStore = defineStore('auth', () => {
    * 登出
    */
   async function logout() {
+    console.log('=== 開始登出 ===')
     try {
-      // 後端會從 Cookie 中讀取 refreshToken
-      await logoutApi({})
+      // 後端會從 Cookie 中讀取 refreshToken 並清除
+      const response = await logoutApi({})
+      console.log('登出回應:', response.data)
     } catch (error) {
       console.error('登出請求失敗', error)
     } finally {
@@ -131,6 +133,21 @@ export const useAuthStore = defineStore('auth', () => {
       user.value = null
       localStorage.removeItem('accessToken')
       localStorage.removeItem('user')
+
+      console.log('✅ 已清除 localStorage')
+      console.log('🍪 後端應該已清除 Cookie 中的 refresh_token')
+
+      // 檢查 Cookie 是否還存在
+      setTimeout(() => {
+        const cookies = document.cookie
+        console.log('當前 Cookies:', cookies)
+        if (cookies.includes('refresh_token')) {
+          console.warn('⚠️ refresh_token 還在 Cookie 中，可能後端沒有正確清除')
+        } else {
+          console.log('✅ refresh_token 已從 Cookie 清除')
+        }
+      }, 100)
+
       router.push('/login')
     }
   }

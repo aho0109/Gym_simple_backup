@@ -97,16 +97,25 @@ public class AuthController {
     public ResponseEntity<ApiResponse<Void>> logout(
             @CookieValue(name = REFRESH_TOKEN_COOKIE_NAME, required = false) String refreshToken) {
 
+        System.out.println("🔓 收到登出請求");
+        System.out.println("🍪 Refresh Token: " + (refreshToken != null ? "存在" : "不存在"));
+
         authService.logout(refreshToken);
 
         // 清除 Cookie (Max-Age=0)
+        // 重要：path 和 sameSite 必須與設置時完全一致！
         ResponseCookie cookie = ResponseCookie.from(REFRESH_TOKEN_COOKIE_NAME, "")
                 .httpOnly(true)
-                .secure(true) // 生產環境必須為 true
-                .path(REFRESH_TOKEN_PATH)
+                //.secure(true) // 生產環境必須為 true
+                //.path(REFRESH_TOKEN_PATH)
+                .secure(false) // 開發環境 false，與登入時一致
+                .path("/") // 與登入時一致（已修改為根路徑）
                 .maxAge(0) // 立即過期
-                .sameSite("Strict") // 防止 CSRF
+                //.sameSite("Strict") // 防止 CSRF
+                .sameSite("Lax") // 與登入時一致（已修改為 Lax）
                 .build();
+
+        System.out.println("✅ 已設置清除 Cookie 的 Header");
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookie.toString())

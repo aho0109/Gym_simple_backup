@@ -1,12 +1,12 @@
 package com.matsuzaka.gs_backend.service.impl;
 
+import com.matsuzaka.gs_backend.dto_vo.response.PointAccountResponse;
+import com.matsuzaka.gs_backend.exception.ResourceNotFoundException;
 import com.matsuzaka.gs_backend.model.entity.Member;
 import com.matsuzaka.gs_backend.model.entity.PointAccount;
 import com.matsuzaka.gs_backend.model.repository.PointAccountRepository;
 import com.matsuzaka.gs_backend.security.AuthService;
 import com.matsuzaka.gs_backend.service.PointAccountService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +43,24 @@ public class PointAccountServiceImpl implements PointAccountService {
     @Override
     public void deleteById(Long id) {
         pointAccountRepository.deleteById(id);
+    }
+
+    /**
+     * 查詢我的點數帳戶
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public PointAccountResponse getMyPointAccount() {
+        Member member = authService.getCurrentMemberReference();
+        PointAccount account = pointAccountRepository.findByMemberId(member.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("點數帳戶不存在"));
+
+        return new PointAccountResponse(
+                account.getId(),
+                account.getBalance(),
+                account.getUpdatedTime(),
+                null  // PointAccount 沒有 createdTime
+        );
     }
 
     /**

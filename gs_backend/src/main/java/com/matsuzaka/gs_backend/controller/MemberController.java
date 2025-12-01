@@ -3,6 +3,7 @@ package com.matsuzaka.gs_backend.controller;
 
 import com.matsuzaka.gs_backend.dto_vo.response.MemberProfileResponse;
 import com.matsuzaka.gs_backend.service.MemberService;
+import com.matsuzaka.gs_backend.util.ApiResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,9 +23,8 @@ public class MemberController {
      * 取得當前登入會員的基本資料
      */
     @GetMapping("/me")
-    public ResponseEntity<MemberProfileResponse> getMyProfile() {
+    public ResponseEntity<ApiResponse<MemberProfileResponse>> getMyProfile() {
         MemberProfileResponse profile = memberService.getMyProfile();
-        return ResponseEntity.ok(profile);
-
+        return ResponseEntity.ok(ApiResponse.success(profile));
     }
 }
