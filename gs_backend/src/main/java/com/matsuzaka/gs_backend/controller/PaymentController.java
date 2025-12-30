@@ -65,7 +65,32 @@ public class PaymentController {
      */
     @PostMapping(value = "/callback", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     public String handleCallback(@RequestParam Map<String, String> params) {
-        return paymentService.processCallback(params);
+        System.out.println("===========================================");
+        System.out.println("🔔 【重要】收到綠界回調！");
+        System.out.println("⏰ 時間：" + java.time.LocalDateTime.now());
+        System.out.println("📋 回調參數數量：" + params.size());
+        System.out.println("📋 回調參數內容：");
+        params.forEach((key, value) -> System.out.println("   " + key + " = " + value));
+        System.out.println("===========================================");
+
+        try {
+            String result = paymentService.processCallback(params);
+
+            System.out.println("===========================================");
+            System.out.println("✅ 【重要】回調處理完成！");
+            System.out.println("📤 回傳結果：" + result);
+            System.out.println("===========================================");
+
+            return result;
+        } catch (Exception e) {
+            System.out.println("===========================================");
+            System.out.println("❌ 【重要】回調處理發生異常！");
+            System.out.println("❌ 異常類型：" + e.getClass().getName());
+            System.out.println("❌ 異常訊息：" + e.getMessage());
+            System.out.println("===========================================");
+            e.printStackTrace();
+            return "0|ProcessError";
+        }
     }
 
     /**
@@ -75,5 +100,36 @@ public class PaymentController {
     public ResponseEntity<String> confirmZeroOrder(@PathVariable Long orderId) {
         paymentService.confirmZeroAmountOrder(orderId);
         return ResponseEntity.ok("Success");
+    }
+
+    /**
+     * 健康檢查端點 - 確認綠界能否訪問此端點
+     * 綠界在發送 /callback 前可以先測試此端點
+     */
+    @GetMapping("/health-check")
+    public ResponseEntity<String> healthCheck() {
+        String timestamp = java.time.LocalDateTime.now().toString();
+        System.out.println("✅ 健康檢查端點被訪問 - " + timestamp);
+        return ResponseEntity.ok("Backend is alive at " + timestamp);
+    }
+
+    /**
+     * 綠界參數測試端點 - 接收 GET 請求用於測試
+     * URL: /api/v1/payments/test-callback?MerchantTradeNo=xxx&RtnCode=1&TradeDate=xxx
+     */
+    @GetMapping("/test-callback")
+    public ResponseEntity<String> testCallbackGet(
+            @RequestParam(required = false) String MerchantTradeNo,
+            @RequestParam(required = false) String RtnCode,
+            @RequestParam(required = false) String TradeDate,
+            @RequestParam Map<String, String> allParams) {
+
+        System.out.println("===========================================");
+        System.out.println("🧪 測試回調（GET）被訪問");
+        System.out.println("⏰ 時間：" + java.time.LocalDateTime.now());
+        System.out.println("📋 所有參數：" + allParams);
+        System.out.println("===========================================");
+
+        return ResponseEntity.ok("Test callback received. Params: " + allParams);
     }
 }

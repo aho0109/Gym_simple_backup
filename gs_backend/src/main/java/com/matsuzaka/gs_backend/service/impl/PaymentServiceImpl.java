@@ -63,46 +63,65 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional
     public String processCallback(Map<String, String> params) {
+        System.out.println("========================================");
+        System.out.println("🔧 開始處理綠界回調");
+        System.out.println("========================================");
+
         // 1. 驗證簽章
-        // 如果簽章不符，這是嚴重安全問題，應記錄 Log 並回傳錯誤
+        System.out.println("🔐 驗證簽章中...");
         if (!ecpayService.verifyCheckMacValue(params)) {
+            System.err.println("❌ 簽章驗證失敗！");
+            System.err.println("📋 參數：" + params);
+            // 如果簽章不符，這是嚴重安全問題，應記錄 Log 並回傳錯誤
             // Log.error("CheckMacValue verification failed: " + params);
             return "0|SignatureVerificationFailed";
         }
+        System.out.println("✅ 簽章驗證通過");
 
         // 2. 解析參數
         String merchantTradeNo = params.get("MerchantTradeNo");
         String rtnCode = params.get("RtnCode"); // 1 代表成功
         String tradeDateStr = params.get("TradeDate"); // 付款時間 (yyyy/MM/dd HH:mm:ss)
 
+        System.out.println("📝 交易編號：" + merchantTradeNo);
+        System.out.println("📝 回傳碼：" + rtnCode);
+        System.out.println("📝 交易時間：" + tradeDateStr);
+
         // 解析出 Order ID (假設我們產生的編號格式是 "{OrderId}T{Timestamp}")
         Long orderId = parseOrderIdFromTradeNo(merchantTradeNo);
+        System.out.println("📝 訂單 ID：" + orderId);
 
         // 3. 查詢訂單 (使用悲觀鎖防止並發回調是好習慣，但這裡用一般查詢 + 狀態檢查也可以)
         TicketOrder order = ticketOrderRepository.findById(orderId)
                 .orElseThrow(() -> new RuntimeException("Order not found"));
 
+        System.out.println("📋 訂單狀態：" + order.getStatus());
+
         // 4. ⭐ 冪等性檢查 (Idempotency Check)
         if (order.getStatus() == TicketOrder.Status.PAID) {
+            System.out.println("⚠️ 訂單已處理過（狀態為 PAID），跳過重複處理");
             return "1|OK";
         }
 
         // 5. 處理失敗情況
         if (!"1".equals(rtnCode)) {
+            System.out.println("❌ 付款失敗，回傳碼：" + rtnCode);
             // 標記失敗
             order.setStatus(TicketOrder.Status.CANCELLED);
-            // 這裡還需要更新 Payment 表，為了簡化省略
+            // 這裡還需要更新 Payment 表
+            ticketOrderRepository.save(order);
             return "1|OK"; // 回傳 OK 告訴綠界我們收到了
         }
 
         // =============================================================
         // 6. 處理付款成功
         // =============================================================
+        System.out.println("✅ 付款成功！開始處理訂單...");
 
         // 6.1 更新訂單狀態 -> PAID
-        // 這會導致 is_pending 變為 NULL，自動釋放 DB 上的「併發鎖」！
         order.setStatus(TicketOrder.Status.PAID);
         ticketOrderRepository.save(order);
+        System.out.println("✅ 訂單狀態已更新為 PAID");
 
         // 6.2 更新 Payment 記錄
         Payment payment = paymentRepository.findByMerchantTradeNo(merchantTradeNo)
@@ -113,6 +132,9 @@ public class PaymentServiceImpl implements PaymentService {
             payment.setPaymentTime(parseEcpayDate(tradeDateStr));
             payment.setTradeNo(params.get("TradeNo")); // 綠界交易編號
             paymentRepository.save(payment);
+            System.out.println("✅ Payment 記錄已更新");
+        } else {
+            System.out.println("⚠️ 找不到 Payment 記錄");
         }
 
         // 6.3 ⭐ 產生票券 (PurchasedTicket)
@@ -122,12 +144,17 @@ public class PaymentServiceImpl implements PaymentService {
 
         PurchasedTicket ticket = PurchasedTicket.createActive(order, paymentTime);
         purchasedTicketRepository.save(ticket);
+        System.out.println("✅ 票券已生成，ID：" + ticket.getId());
 
         // 6.4 ⭐ 發放購買回饋點數
         if (order.getPointReward().compareTo(BigDecimal.ZERO) > 0) {
+            System.out.println("🎁 開始發放購買回饋點數...");
             issuePointReward(order);
         }
 
+        System.out.println("========================================");
+        System.out.println("✅ 綠界回調處理完成！");
+        System.out.println("========================================");
         return "1|OK";
     }
 
@@ -202,6 +229,53 @@ public class PaymentServiceImpl implements PaymentService {
         }
 
         System.out.println("✅ 0 元訂單處理完成");
+    }
+
+    @Override
+    @Transactional
+    public void manualCompleteOrder(Long orderId) {
+        System.out.println("========================================");
+        System.out.println("🧪 手動完成訂單：訂單 #" + orderId);
+        System.out.println("========================================");
+
+        TicketOrder order = ticketOrderRepository.findById(orderId)
+                .orElseThrow(() -> new RuntimeException("訂單不存在"));
+
+        System.out.println("📋 當前訂單狀態：" + order.getStatus());
+
+        // 冪等性檢查
+        if (order.getStatus() == TicketOrder.Status.PAID) {
+            System.out.println("⚠️ 訂單已完成，跳過處理");
+            return;
+        }
+
+        // 更新訂單狀態
+        order.setStatus(TicketOrder.Status.PAID);
+        ticketOrderRepository.save(order);
+        System.out.println("✅ 訂單狀態已更新為 PAID");
+
+        // 更新 Payment
+        Payment payment = paymentRepository.findByTicketOrderId(orderId).orElse(null);
+        if (payment != null) {
+            payment.setStatus(Payment.Status.SUCCESS);
+            payment.setPaymentTime(LocalDateTime.now());
+            paymentRepository.save(payment);
+            System.out.println("✅ Payment 記錄已更新");
+        }
+
+        // 產生票券
+        PurchasedTicket ticket = PurchasedTicket.createActive(order, LocalDateTime.now());
+        purchasedTicketRepository.save(ticket);
+        System.out.println("✅ 票券已生成，ID：" + ticket.getId());
+
+        // 發放購買回饋點數
+        if (order.getPointReward().compareTo(BigDecimal.ZERO) > 0) {
+            issuePointReward(order);
+        }
+
+        System.out.println("========================================");
+        System.out.println("✅ 訂單手動完成處理結束");
+        System.out.println("========================================");
     }
 
     // --- 私有工具方法 ---

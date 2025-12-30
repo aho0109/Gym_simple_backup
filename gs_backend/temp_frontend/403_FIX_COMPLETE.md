@@ -204,7 +204,7 @@ GET  /api/v1/admin/reward-rates     🔒 管理員
 ### 問題 5：後端 Console 沒有任何 JwtAuthFilter 輸出
 **原因：** 請求沒到後端  
 **檢查：**
-- 後端是否在 8010 運行
+- 後端是否在 80 運行
 - Vite proxy 是否正確
 - 網路連接
 

@@ -104,6 +104,9 @@ public class SecurityConfig {
                                 "/api/v1/oauth/central-point/login", // 中央點數平台 OAuth 登入放行
                                 "/api/v1/scanner/**", // 掃描器 API 放行（TODO: 後續應該使用 API Key 認證）
                                 "/api/v1/payments/callback", // 綠界回調必須放行
+                                "/api/v1/payments/health-check", // 綠界健康檢查放行
+                                "/api/v1/payments/test-callback", // 綠界參數測試放行
+                                "/api/v1/payments/test-success/**", // 測試端點放行（生產環境應移除）
                                 "/api/v1/ticket-plans", // 票券方案查詢放行（公開）
                                 "/api/v1/ticket-plans/**", // 票券方案詳情放行（公開）
                                 "/hello/**",

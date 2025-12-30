@@ -212,7 +212,7 @@ function QRDisplay({ token }) {
 **A:** 後端已設定允許的來源：
 - `http://localhost:3000` (React)
 - `http://localhost:5173` (Vite)
-- `http://localhost:8080` (Vue)
+- `http://localhost:8010` (Vue)
 
 如果使用其他 port，請聯繫後端開發者添加。
 

@@ -27,7 +27,7 @@
     <div v-else class="order-list">
       <div v-for="order in filteredOrders" :key="order.orderId" class="order-card">
         <div class="order-header">
-          <span class="order-no">{{ order.orderNo }}</span>
+          <span class="order-no">訂單編號 #{{ order.orderId }}</span>
           <span :class="['status-badge', `status-${order.status.toLowerCase()}`]">
             {{ getStatusLabel(order.status) }}
           </span>
@@ -38,7 +38,7 @@
           <div class="price-info">
             <div class="price-row">
               <span>原價</span>
-              <span>NT$ {{ order.originalPrice }}</span>
+              <span>NT$ {{ order.originPrice }}</span>
             </div>
             <div class="price-row" v-if="order.pointRedeemed > 0">
               <span>點數折抵</span>
@@ -46,7 +46,7 @@
             </div>
             <div class="price-row final">
               <span>實付金額</span>
-              <span>NT$ {{ order.amountToPay }}</span>
+              <span>NT$ {{ order.finalAmount }}</span>
             </div>
           </div>
           <p class="time">{{ formatTime(order.createdTime) }}</p>

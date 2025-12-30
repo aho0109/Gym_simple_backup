@@ -150,7 +150,7 @@ curl http://localhost:8010/api/v1/ticket-plans
 
 如果無法連接：
 - 後端沒有運行
-- 端口不是 8010
+- 端口不是 80
 - 防火牆阻擋
 
 ---

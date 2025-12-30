@@ -23,4 +23,11 @@ public interface PaymentService {
      * @param orderId 訂單 ID
      */
     void confirmZeroAmountOrder(Long orderId);
+
+    /**
+     * 測試用：手動完成訂單（繞過簽章驗證）
+     * 僅供開發測試使用
+     * @param orderId 訂單 ID
+     */
+    void manualCompleteOrder(Long orderId);
 }

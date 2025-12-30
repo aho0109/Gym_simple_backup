@@ -85,7 +85,7 @@ const loadData = async () => {
 const getTypeLabel = (type) => {
   const labels = {
     'REWARD_ENTRY': '🎁 進場回饋',
-    'REWARD_TICKET': '🎉 購票回饋',
+    'REWARD_PURCHASE': '🎉 購票回饋',
     'REDEEM': '💳 訂單折抵',
     'REFUND': '↩️ 訂單退還',
     'SYSTEM_ADJUSTMENT': '⚙️ 系統調整'
@@ -131,7 +131,7 @@ onMounted(() => {
 }
 
 .balance {
-  font-size: 64px;
+  font-size: 24px;
   font-weight: bold;
   margin: 10px 0;
 }

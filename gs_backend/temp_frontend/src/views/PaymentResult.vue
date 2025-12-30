@@ -49,48 +49,87 @@ const success = ref(false)
 const errorMessage = ref('付款處理失敗，請聯繫客服')
 
 onMounted(async () => {
+  console.log('💳 支付結果頁面載入')
+
   // 從 URL 參數獲取訂單 ID（需要在綠界回調 URL 中添加）
   const orderId = route.query.orderId
+  console.log('📋 訂單 ID:', orderId)
 
   if (!orderId) {
-    // 沒有訂單 ID，可能是用戶直接訪問
     loading.value = false
     success.value = false
     errorMessage.value = '無效的訪問'
+    console.error('❌ 缺少訂單 ID')
     return
   }
 
-  // 等待 2 秒後查詢訂單狀態（給綠界回調時間）
-  await new Promise(resolve => setTimeout(resolve, 2000))
+  // 輪詢查詢訂單狀態（最多 5 次，每次間隔 3 秒）
+  let attempts = 0
+  const maxAttempts = 5
 
-  try {
-    const response = await getOrderDetail(orderId)
+  const checkOrderStatus = async () => {
+    attempts++
+    console.log(`🔍 查詢訂單狀態 (第 ${attempts}/${maxAttempts} 次)`)
 
-    if (response.data.code === 200) {
-      const order = response.data.apiData
+    try {
+      const response = await getOrderDetail(orderId)
+      console.log('📥 訂單查詢回應:', response.data)
 
-      if (order.status === 'PAID') {
-        success.value = true
-      } else if (order.status === 'PENDING') {
-        // 仍在處理中，可能回調還沒完成
-        errorMessage.value = '付款處理中，請稍後查看訂單狀態'
-        success.value = false
+      if (response.data.code === 200) {
+        const order = response.data.apiData
+        console.log('📊 訂單狀態:', order.status)
+
+        if (order.status === 'PAID') {
+          // 付款成功
+          console.log('✅ 付款成功！')
+          success.value = true
+          loading.value = false
+          return true
+        } else if (order.status === 'PENDING' && attempts < maxAttempts) {
+          // 仍在處理中，繼續等待
+          console.log('⏳ 訂單仍在處理中，3 秒後重試...')
+          await new Promise(resolve => setTimeout(resolve, 3000))
+          return await checkOrderStatus() // 遞迴重試
+        } else if (order.status === 'PENDING') {
+          // 超過重試次數仍為 PENDING
+          console.log('⚠️ 超過重試次數，訂單仍為 PENDING')
+          errorMessage.value = '付款處理中，請稍後至「我的訂單」查看狀態'
+          success.value = false
+          loading.value = false
+          return false
+        } else {
+          // CANCELLED 或其他狀態
+          console.log('❌ 訂單狀態異常:', order.status)
+          errorMessage.value = `訂單狀態：${order.status}`
+          success.value = false
+          loading.value = false
+          return false
+        }
       } else {
-        // CANCELLED 或其他狀態
-        errorMessage.value = '訂單已取消或失敗'
+        console.error('❌ 查詢訂單失敗:', response.data.message)
+        errorMessage.value = '無法查詢訂單狀態'
         success.value = false
+        loading.value = false
+        return false
       }
-    } else {
-      errorMessage.value = '無法查詢訂單狀態'
-      success.value = false
+    } catch (error) {
+      console.error('❌ 查詢訂單異常:', error)
+
+      if (attempts < maxAttempts) {
+        console.log('⏳ 3 秒後重試...')
+        await new Promise(resolve => setTimeout(resolve, 3000))
+        return await checkOrderStatus() // 遞迴重試
+      } else {
+        errorMessage.value = '查詢訂單失敗，請稍後至「我的訂單」查看'
+        success.value = false
+        loading.value = false
+        return false
+      }
     }
-  } catch (error) {
-    console.error('查詢訂單失敗:', error)
-    errorMessage.value = '查詢訂單失敗，請稍後再試'
-    success.value = false
-  } finally {
-    loading.value = false
   }
+
+  // 開始查詢（第一次立即執行）
+  await checkOrderStatus()
 })
 
 const goToMyTickets = () => {
