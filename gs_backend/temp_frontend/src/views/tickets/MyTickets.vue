@@ -61,7 +61,7 @@ const loadTickets = async () => {
   try {
     const response = await getMyTickets()
     if (response.data.code === 200) {
-      tickets.value = response.data.data
+      tickets.value = response.data.apiData
     }
   } catch (error) {
     console.error('載入票券失敗', error)

@@ -14,11 +14,11 @@ api.interceptors.response.use(
       const refreshToken = localStorage.getItem('refreshToken');
       try {
         const res = await axios.post('/api/v1/auth/refresh', { refreshToken });
-        localStorage.setItem('accessToken', res.data.data.accessToken);
-        localStorage.setItem('refreshToken', res.data.data.refreshToken);
+        localStorage.setItem('accessToken', res.data.apiData.accessToken);
+        localStorage.setItem('refreshToken', res.data.apiData.refreshToken);
         
         // 重試原請求
-        error.config.headers.Authorization = `Bearer ${res.data.data.accessToken}`;
+        error.config.headers.Authorization = `Bearer ${res.data.apiData.accessToken}`;
         return axios(error.config);
       } catch {
         // 刷新失敗，導向登入頁
@@ -42,11 +42,11 @@ api.interceptors.response.use(
 
 ```javascript
 // ❌ 錯誤做法 - 只儲存 Access Token
-localStorage.setItem('accessToken', response.data.data.accessToken);
+localStorage.setItem('accessToken', response.data.apiData.accessToken);
 
 // ✅ 正確做法 - 同時儲存兩個 Token
-localStorage.setItem('accessToken', response.data.data.accessToken);
-localStorage.setItem('refreshToken', response.data.data.refreshToken);
+localStorage.setItem('accessToken', response.data.apiData.accessToken);
+localStorage.setItem('refreshToken', response.data.apiData.refreshToken);
 ```
 
 ---
@@ -85,7 +85,7 @@ const response = await api.post('/ticket-orders', {
 });
 
 if (response.data.code === 200) {
-  const order = response.data.data;
+  const order = response.data.apiData;
   
   // 如果金額為 0，不需要付款
   if (order.amountToPay === 0) {
@@ -282,8 +282,8 @@ function handleCredentialResponse(response) {
   // 呼叫後端 API
   api.post('/oauth/google/login', { idToken })
     .then(res => {
-      localStorage.setItem('accessToken', res.data.data.accessToken);
-      localStorage.setItem('refreshToken', res.data.data.refreshToken);
+      localStorage.setItem('accessToken', res.data.apiData.accessToken);
+      localStorage.setItem('refreshToken', res.data.apiData.refreshToken);
       navigate('/');
     });
 }
@@ -349,8 +349,8 @@ const fetchData = async () => {
     params: { page, size: 20 }
   });
   
-  setData(response.data.data.content);
-  setTotalPages(response.data.data.totalPages);
+  setData(response.data.apiData.content);
+  setTotalPages(response.data.apiData.totalPages);
 };
 ```
 
@@ -416,7 +416,7 @@ try {
   await api.post('/auth/register', formData);
 } catch (error) {
   if (error.response?.data?.code === 400) {
-    setErrors(error.response.data.data);
+    setErrors(error.response.data.apiData);
   }
 }
 
@@ -440,7 +440,7 @@ import { useQuery } from 'react-query';
 function Profile() {
   const { data, isLoading } = useQuery('profile', async () => {
     const res = await api.get('/members/me');
-    return res.data.data;
+    return res.data.apiData;
   }, {
     staleTime: 5 * 60 * 1000, // 5 分鐘內不重複請求
     cacheTime: 10 * 60 * 1000  // 快取 10 分鐘
@@ -466,7 +466,7 @@ function SearchInput() {
       const response = await api.get('/search', {
         params: { keyword: value }
       });
-      setResults(response.data.data);
+      setResults(response.data.apiData);
     }, 500),
     []
   );

@@ -187,9 +187,9 @@ fetch('http://localhost:8010/api/v1/oauth/central-point/login', {
 .then(data => {
     if (data.code === 200) {
         // 儲存運動中心的 JWT Token
-        localStorage.setItem('accessToken', data.data.accessToken);
-        localStorage.setItem('refreshToken', data.data.refreshToken);
-        console.log('登入成功！', data.data);
+        localStorage.setItem('accessToken', data.apiData.accessToken);
+        localStorage.setItem('refreshToken', data.apiData.refreshToken);
+        console.log('登入成功！', data.apiData);
     } else {
         console.error('登入失敗：', data.message);
     }
@@ -219,7 +219,7 @@ fetch('http://localhost:8010/api/v1/oauth/central-point/bind', {
 .then(res => res.json())
 .then(data => {
     if (data.code === 200) {
-        console.log('綁定成功！', data.data);
+        console.log('綁定成功！', data.apiData);
     } else {
         console.error('綁定失敗：', data.message);
     }

@@ -183,10 +183,10 @@ function handleCredentialResponse(response) {
     .then(res => res.json())
     .then(data => {
         // 儲存 JWT Token
-        localStorage.setItem('accessToken', data.data.accessToken);
-        localStorage.setItem('refreshToken', data.data.refreshToken);
+        localStorage.setItem('accessToken', data.apiData.accessToken);
+        localStorage.setItem('refreshToken', data.apiData.refreshToken);
         
-        console.log('登入成功！', data.data);
+        console.log('登入成功！', data.apiData);
     });
 }
 

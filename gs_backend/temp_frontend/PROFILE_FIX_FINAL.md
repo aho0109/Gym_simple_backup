@@ -53,7 +53,7 @@ public ResponseEntity<ApiResponse<MemberProfileResponse>> getMyProfile() {
 ```javascript
 // 格式 1: { code: 200, data: {...} } - 標準格式
 if (response.data.code !== undefined) {
-  user.value = response.data.data
+  user.value = response.data.apiData
 }
 // 格式 2: 直接是資料 { id, name, ... } - 兼容舊格式
 else if (response.data.id !== undefined) {

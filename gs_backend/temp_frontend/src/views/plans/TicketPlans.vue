@@ -72,7 +72,7 @@ const loadPlans = async () => {
   try {
     const response = await getAllPlans()
     if (response.data.code === 200) {
-      plans.value = response.data.data
+      plans.value = response.data.apiData
     }
   } catch (error) {
     console.error('載入方案失敗', error)

@@ -98,7 +98,7 @@ import { useState, useEffect } from 'react';
   } catch (error) {
     return null;
     }
-      return response.data.data;
+      return response.data.apiData;
     if (response.data.code === 200) {
     
     const response = await api.get<ApiResponse<MemberInfo>>('/members/me');
@@ -284,7 +284,7 @@ POST /api/v1/auth/refresh
     const message = error.response?.data?.message || '登入失敗';
   } catch (error: any) {
     }
-      return response.data.data;
+      return response.data.apiData;
       
       localStorage.setItem('userRole', role);
       localStorage.setItem('userName', name);
@@ -294,7 +294,7 @@ POST /api/v1/auth/refresh
       localStorage.setItem('accessToken', accessToken);
       // 儲存 Token
       
-      const { accessToken, refreshToken, name, role } = response.data.data;
+      const { accessToken, refreshToken, name, role } = response.data.apiData;
     if (response.data.code === 200) {
     
     );
@@ -385,7 +385,7 @@ POST /api/v1/auth/login
       } else {
         alert(Object.values(errors).join('\n'));
       if (typeof errors === 'object') {
-      const errors = error.response.data.data;
+      const errors = error.response.data.apiData;
     if (error.response?.data?.code === 400) {
     // 處理驗證錯誤
   } catch (error: any) {
@@ -393,10 +393,10 @@ POST /api/v1/auth/login
       return null;
       alert(response.data.message);
     } else {
-      return response.data.data;
+      return response.data.apiData;
       localStorage.setItem('refreshToken', refreshToken);
       localStorage.setItem('accessToken', accessToken);
-      const { accessToken, refreshToken } = response.data.data;
+      const { accessToken, refreshToken } = response.data.apiData;
     if (response.data.code === 200) {
     
     );

@@ -85,7 +85,7 @@ const fetchAllPlans = async (): Promise<TicketPlan[]> => {
     const response = await api.get<ApiResponse<TicketPlan[]>>('/ticket-plans');
     
     if (response.data.code === 200) {
-      return response.data.data;
+      return response.data.apiData;
     }
     return [];
   } catch (error) {
@@ -194,7 +194,7 @@ const fetchPlansByFacility = async (facility: 'GYM' | 'SWIM'): Promise<TicketPla
     );
     
     if (response.data.code === 200) {
-      return response.data.data;
+      return response.data.apiData;
     }
     return [];
   } catch (error) {
@@ -287,7 +287,7 @@ const fetchPlanDetail = async (planId: number): Promise<TicketPlan | null> => {
     );
     
     if (response.data.code === 200) {
-      return response.data.data;
+      return response.data.apiData;
     }
     return null;
   } catch (error) {

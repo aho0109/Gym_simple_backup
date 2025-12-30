@@ -128,7 +128,7 @@ const createOrder = async (request: CreateOrderRequest): Promise<OrderResponse |
     );
     
     if (response.data.code === 200) {
-      return response.data.data;
+      return response.data.apiData;
     } else {
       alert(response.data.message);
       return null;
@@ -163,14 +163,14 @@ function CreateOrderPage() {
   const fetchPlanDetail = async () => {
     const response = await api.get(`/ticket-plans/${planId}`);
     if (response.data.code === 200) {
-      setPlan(response.data.data);
+      setPlan(response.data.apiData);
     }
   };
 
   const fetchPointAccount = async () => {
     const response = await api.get('/point-accounts/my-account');
     if (response.data.code === 200) {
-      setPointAccount(response.data.data);
+      setPointAccount(response.data.apiData);
     }
   };
 
@@ -317,8 +317,8 @@ function MyOrdersPage() {
       });
       
       if (response.data.code === 200) {
-        setOrders(response.data.data.content);
-        setTotalPages(response.data.data.totalPages);
+        setOrders(response.data.apiData.content);
+        setTotalPages(response.data.apiData.totalPages);
       }
     } finally {
       setLoading(false);
@@ -423,7 +423,7 @@ function OrderFilterPage() {
       const response = await api.get('/ticket-orders/my-orders/list', { params });
       
       if (response.data.code === 200) {
-        setOrders(response.data.data);
+        setOrders(response.data.apiData);
       }
     } finally {
       setLoading(false);
@@ -547,7 +547,7 @@ function OrderDetailPage() {
     try {
       const response = await api.get(`/ticket-orders/${orderId}`);
       if (response.data.code === 200) {
-        setOrder(response.data.data);
+        setOrder(response.data.apiData);
       }
     } finally {
       setLoading(false);

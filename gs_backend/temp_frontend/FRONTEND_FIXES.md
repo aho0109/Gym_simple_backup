@@ -157,7 +157,7 @@ console.log('個人資料回應:', response)
 console.log('回應資料:', response.data)
 
 if (response.data.code === 200) {
-  user.value = response.data.data
+  user.value = response.data.apiData
   console.log('✅ 個人資料載入成功:', user.value)
 } else {
   console.error('❌ 個人資料載入失敗:', response.data.message)
@@ -171,7 +171,7 @@ console.log('loading.value:', loading.value)
 #### 可能的原因
 
 **原因 1：API 返回格式不符**
-- 檢查 `response.data.data` 是否包含 `name`, `email`, `phone` 等欄位
+- 檢查 `response.data.apiData` 是否包含 `name`, `email`, `phone` 等欄位
 - 後端 `/api/v1/members/me` 的回應格式
 
 **原因 2：Vue 響應式問題**

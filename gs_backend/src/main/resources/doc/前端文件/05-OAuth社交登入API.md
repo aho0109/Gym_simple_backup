@@ -60,8 +60,8 @@ function handleCredentialResponse(response) {
   .then(data => {
     if (data.code === 200) {
       // 儲存 Token
-      localStorage.setItem('accessToken', data.data.accessToken);
-      localStorage.setItem('refreshToken', data.data.refreshToken);
+      localStorage.setItem('accessToken', data.apiData.accessToken);
+      localStorage.setItem('refreshToken', data.apiData.refreshToken);
       
       // 導向首頁
       window.location.href = '/';
@@ -344,8 +344,8 @@ const loginWithCentralPoint = async (accessToken: string) => {
     
     if (response.data.code === 200) {
       // 儲存運動中心的 Token
-      localStorage.setItem('accessToken', response.data.data.accessToken);
-      localStorage.setItem('refreshToken', response.data.data.refreshToken);
+      localStorage.setItem('accessToken', response.data.apiData.accessToken);
+      localStorage.setItem('refreshToken', response.data.apiData.refreshToken);
       
       // 導向首頁
       window.location.href = '/';
@@ -472,8 +472,8 @@ export default function GoogleLoginButton() {
       });
 
       if (res.data.code === 200) {
-        localStorage.setItem('accessToken', res.data.data.accessToken);
-        localStorage.setItem('refreshToken', res.data.data.refreshToken);
+        localStorage.setItem('accessToken', res.data.apiData.accessToken);
+        localStorage.setItem('refreshToken', res.data.apiData.refreshToken);
         navigate('/');
       } else {
         alert(res.data.message);

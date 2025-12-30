@@ -76,7 +76,7 @@ const loadLogs = async () => {
   try {
     const response = await getMyEntryLogs({ page: 0, size: 50 })
     if (response.data.code === 200) {
-      logs.value = response.data.data.content
+      logs.value = response.data.apiData.content
     }
   } catch (error) {
     console.error('載入進場記錄失敗', error)

@@ -5,19 +5,19 @@ import App from './App.vue'
 import './style.css'
 
 // ===== Console 测试 =====
-console.log('%c🚀 应用启动中...', 'color: blue; font-size: 16px; font-weight: bold;')
-console.log('Console 对象:', console)
-console.log('当前环境:', import.meta.env.MODE)
-console.log('开发模式:', import.meta.env.DEV)
-console.log('生产模式:', import.meta.env.PROD)
+console.log('啟動中...', 'color: blue; font-size: 16px; font-weight: bold;')
+console.log('Console 輸出:', console)
+console.log('當前環境:', import.meta.env.MODE)
+console.log('開發模式:', import.meta.env.DEV)
+console.log('生產模式:', import.meta.env.PROD)
 
-// 全局错误处理
+// 全局錯誤處理
 window.addEventListener('error', (event) => {
-  console.error('❌ 全局错误:', event.error)
+  console.error('❌ 全局錯誤:', event.error)
 })
 
 window.addEventListener('unhandledrejection', (event) => {
-  console.error('❌ 未处理的 Promise 拒绝:', event.reason)
+  console.error('❌ 未處理的 Promise 拒絕:', event.reason)
 })
 
 const app = createApp(App)
@@ -26,14 +26,14 @@ const pinia = createPinia()
 app.use(pinia)
 app.use(router)
 
-// Vue 全局错误处理
+// Vue 全局錯誤處理
 app.config.errorHandler = (err, instance, info) => {
-  console.error('❌ Vue 错误:', err)
-  console.error('错误信息:', info)
-  console.error('组件实例:', instance)
+  console.error('❌ Vue 錯誤:', err)
+  console.error('錯誤訊息:', info)
+  console.error('組件實例:', instance)
 }
 
 app.mount('#app')
 
-console.log('%c✅ 应用已挂载', 'color: green; font-size: 16px; font-weight: bold;')
+console.log('應用已掛載', 'color: green; font-size: 16px; font-weight: bold;')
 

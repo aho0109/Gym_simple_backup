@@ -6,7 +6,7 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 @Data
-@JsonInclude(JsonInclude.Include.NON_NULL) // 如果 data 是 null，就不回傳該欄位
+@JsonInclude(JsonInclude.Include.NON_NULL) // 如果 apiData 是 null，就不回傳該欄位
 public class ApiResponse<T> {
 
     private boolean success;
@@ -26,17 +26,17 @@ public class ApiResponse<T> {
 
     // --- 成功回應 ---
 
-    public static <T> ApiResponse<T> success(T data) {
-        return new ApiResponse<>(true, 200, "Success(有data)", data);
+    public static <T> ApiResponse<T> success(T apiData) {
+        return new ApiResponse<>(true, 200, "Success(有apiData)", apiData);
     }
 
-    public static <T> ApiResponse<T> success(String message, T data) {
-        return new ApiResponse<>(true, 200, message, data);
+    public static <T> ApiResponse<T> success(String message, T apiData) {
+        return new ApiResponse<>(true, 200, message, apiData);
     }
 
     // 無回傳值的成功 (例如 delete)
     public static ApiResponse<Void> success() {
-        return new ApiResponse<>(true, 200, "Success(無data)", null);
+        return new ApiResponse<>(true, 200, "Success(無apiData)", null);
     }
 
     // --- 失敗回應 (給 GlobalExceptionHandler 用) ---
@@ -45,7 +45,7 @@ public class ApiResponse<T> {
         return new ApiResponse<>(false, code, message, null);
     }
 
-    public static <T> ApiResponse<T> error(int code, String message, T data) {
-        return new ApiResponse<>(false, code, message, data);
+    public static <T> ApiResponse<T> error(int code, String message, T apiData) {
+        return new ApiResponse<>(false, code, message, apiData);
     }
 }

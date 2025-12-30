@@ -67,23 +67,23 @@
 
 ```
 };
-  return response.data.data;
+  return response.data.apiData;
   const response = await api.get('/ticket-plans');
 const getTicketPlans = async () => {
 // 查詢可購買方案
 
 };
-  return response.data.data;
+  return response.data.apiData;
   const response = await api.get('/members/me');
 const getProfile = async () => {
 // 查詢個人資料
 
 };
   }
-    return response.data.data;
+    return response.data.apiData;
     localStorage.setItem('refreshToken', refreshToken);
     localStorage.setItem('accessToken', accessToken);
-    const { accessToken, refreshToken } = response.data.data;
+    const { accessToken, refreshToken } = response.data.apiData;
   if (response.data.code === 200) {
   
   });
@@ -109,11 +109,11 @@ export default api;
           // 刷新失敗，導向登入頁
         } catch (refreshError) {
           return axios(error.config);
-          error.config.headers.Authorization = `Bearer ${res.data.data.accessToken}`;
+          error.config.headers.Authorization = `Bearer ${res.data.apiData.accessToken}`;
           // 重試原請求
           
-          localStorage.setItem('refreshToken', res.data.data.refreshToken);
-          localStorage.setItem('accessToken', res.data.data.accessToken);
+          localStorage.setItem('refreshToken', res.data.apiData.refreshToken);
+          localStorage.setItem('accessToken', res.data.apiData.accessToken);
           });
             refreshToken
           const res = await axios.post(`${API_BASE_URL}/auth/refresh`, {

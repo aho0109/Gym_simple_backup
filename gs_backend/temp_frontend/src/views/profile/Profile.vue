@@ -45,7 +45,7 @@ const loadProfile = async () => {
     console.log('回應資料:', response.data)
 
     if (response.data.code === 200) {
-      user.value = response.data.data
+      user.value = response.data.apiData
       console.log('✅ 個人資料載入成功:', user.value)
     } else {
       console.error('❌ 個人資料載入失敗:', response.data.message)
