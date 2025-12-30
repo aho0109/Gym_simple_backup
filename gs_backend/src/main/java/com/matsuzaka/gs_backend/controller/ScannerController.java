@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/scanner")
 @RequiredArgsConstructor
+@CrossOrigin(origins = "*", maxAge = 3600) // 允許所有來源訪問掃描器 API
 public class ScannerController {
 
     private final EntryLogService entryLogService;

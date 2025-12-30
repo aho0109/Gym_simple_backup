@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>運動中心掃描器</title>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft JhengHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 30px;
+            color: white;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 20px;
+        }
+
+        .mode-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .mode-btn {
+            padding: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .mode-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .mode-btn.active {
+            background: white;
+            color: #667eea;
+            border-color: white;
+        }
+
+        .scanner-info {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .info-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .info-label {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .info-value {
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        #qr-reader {
+            width: 100%;
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .result {
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .result.success {
+            background: #d4edda;
+            border: 2px solid #28a745;
+            color: #155724;
+        }
+
+        .result.error {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+            color: #721c24;
+        }
+
+        .result.processing {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            color: #856404;
+        }
+
+        .result-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .result-title {
+            font-size: 24px;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .result-message {
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+
+        .result-detail {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .status-bar {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #e9ecef;
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .status-row:last-child {
+            border-bottom: none;
+        }
+
+        .status-label {
+            color: #6c757d;
+            font-weight: 500;
+        }
+
+        .status-value {
+            font-weight: bold;
+            color: #495057;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🏃 運動中心掃描器</h1>
+
+        <!-- 場域選擇 -->
+        <div class="mode-selector">
+            <button class="mode-btn active" data-facility="GYM" onclick="selectFacility('GYM')">
+                🏋️ 健身房
+            </button>
+            <button class="mode-btn" data-facility="SWIM" onclick="selectFacility('SWIM')">
+                🏊 游泳池
+            </button>
+        </div>
+
+        <!-- 出入口選擇 -->
+        <div class="mode-selector">
+            <button class="mode-btn active" data-purpose="ENTRY" onclick="selectPurpose('ENTRY')">
+                ➡️ 入口
+            </button>
+            <button class="mode-btn" data-purpose="EXIT" onclick="selectPurpose('EXIT')">
+                ⬅️ 出口
+            </button>
+        </div>
+
+        <!-- 掃描器資訊 -->
+        <div class="scanner-info">
+            <div class="info-item">
+                <span class="info-label">掃描器 ID</span>
+                <span class="info-value" id="scanner-id">gym_entry_001</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">當前模式</span>
+                <span class="info-value" id="scanner-mode">健身房入口</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="content">
+        <!-- QR Code 掃描器 -->
+        <div id="qr-reader"></div>
+
+        <!-- 結果顯示 -->
+        <div id="result" class="result">
+            <div class="result-icon" id="result-icon">✓</div>
+            <div class="result-title" id="result-title">處理中...</div>
+            <div class="result-message" id="result-message"></div>
+            <div class="result-detail" id="result-detail"></div>
+        </div>
+
+        <!-- 狀態列 -->
+        <div class="status-bar">
+            <div class="status-row">
+                <span class="status-label">掃描狀態</span>
+                <span class="status-value" id="scan-status">就緒</span>
+            </div>
+            <div class="status-row">
+                <span class="status-label">已掃描次數</span>
+                <span class="status-value" id="scan-count">0</span>
+            </div>
+            <div class="status-row">
+                <span class="status-label">成功次數</span>
+                <span class="status-value success-count" id="success-count" style="color: #28a745;">0</span>
+            </div>
+            <div class="status-row">
+                <span class="status-label">失敗次數</span>
+                <span class="status-value error-count" id="error-count" style="color: #dc3545;">0</span>
+            </div>
+            <div class="status-row">
+                <span class="status-label">最後掃描時間</span>
+                <span class="status-value" id="last-scan-time">-</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ===== 全局變數 =====
+    const API_BASE_URL = 'http://localhost:8010/api/v1';
+
+    let currentFacility = 'GYM';  // GYM 或 SWIM
+    let currentPurpose = 'ENTRY'; // ENTRY 或 EXIT
+    let scanCount = 0;
+    let successCount = 0;
+    let errorCount = 0;
+    let isProcessing = false;
+    let html5QrcodeScanner = null;
+
+    // ===== 場域選擇 =====
+    function selectFacility(facility) {
+        currentFacility = facility;
+        updateMode();
+        updateActiveButtons();
+    }
+
+    // ===== 出入口選擇 =====
+    function selectPurpose(purpose) {
+        currentPurpose = purpose;
+        updateMode();
+        updateActiveButtons();
+    }
+
+    // ===== 更新按鈕樣式 =====
+    function updateActiveButtons() {
+        // 場域按鈕
+        document.querySelectorAll('[data-facility]').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.facility === currentFacility);
+        });
+
+        // 出入口按鈕
+        document.querySelectorAll('[data-purpose]').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.purpose === currentPurpose);
+        });
+    }
+
+    // ===== 更新掃描器資訊 =====
+    function updateMode() {
+        const facilityName = currentFacility === 'GYM' ? '健身房' : '游泳池';
+        const purposeName = currentPurpose === 'ENTRY' ? '入口' : '出口';
+
+        const scannerId = `${currentFacility.toLowerCase()}_${currentPurpose.toLowerCase()}_001`;
+
+        document.getElementById('scanner-id').textContent = scannerId;
+        document.getElementById('scanner-mode').textContent = `${facilityName}${purposeName}`;
+    }
+
+    // ===== 初始化 QR Code 掃描器 =====
+    function initScanner() {
+        html5QrcodeScanner = new Html5QrcodeScanner(
+            "qr-reader",
+            {
+                fps: 10,
+                qrbox: { width: 250, height: 250 },
+                aspectRatio: 1.0
+            }
+        );
+
+        html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+    }
+
+    // ===== 掃描成功回調 =====
+    function onScanSuccess(decodedText, decodedResult) {
+        if (isProcessing) {
+            console.log('正在處理中，忽略重複掃描');
+            return;
+        }
+
+        console.log('掃描到 QR Code:', decodedText);
+
+        // 更新統計
+        scanCount++;
+        document.getElementById('scan-count').textContent = scanCount;
+        document.getElementById('last-scan-time').textContent = new Date().toLocaleTimeString('zh-TW');
+        document.getElementById('scan-status').textContent = '處理中...';
+
+        // 處理掃描
+        processScan(decodedText);
+    }
+
+    // ===== 掃描失敗回調 =====
+    function onScanFailure(error) {
+        // 正常情況，不需處理
+    }
+
+    // ===== 處理掃描 =====
+    async function processScan(qrToken) {
+        isProcessing = true;
+        showResult('processing', '處理中', '正在驗證 QR Code...', '');
+
+        const scannerId = `${currentFacility.toLowerCase()}_${currentPurpose.toLowerCase()}_01`;
+        const endpoint = currentPurpose === 'ENTRY' ? '/scanner/scan-entry' : '/scanner/scan-exit';
+
+        try {
+            const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    qrToken: qrToken,
+                    scannerId: scannerId
+                })
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.code === 200) {
+                // 成功
+                const result = data.apiData;
+                successCount++;
+                document.getElementById('success-count').textContent = successCount;
+
+                let message = `${currentPurpose === 'ENTRY' ? '進場' : '離場'}成功`;
+                let detail = `歡迎 ${result.memberName || ''}`;
+
+                if (currentPurpose === 'EXIT' && result.minutes) {
+                    detail += `\n使用時間：${result.minutes} 分鐘`;
+                    if (result.pointReward && result.pointReward > 0) {
+                        detail += `\n獲得點數：+${result.pointReward}`;
+                    }
+                }
+
+                showResult('success', message, detail, new Date().toLocaleString('zh-TW'));
+
+                // 播放成功音效
+                playBeep(true);
+
+                // 3秒後自動隱藏
+                setTimeout(() => {
+                    hideResult();
+                    isProcessing = false;
+                }, 3000);
+            } else {
+                // 失敗
+                errorCount++;
+                document.getElementById('error-count').textContent = errorCount;
+
+                showResult(
+                    'error',
+                    '操作失敗',
+                    data.message || '驗證失敗',
+                    ''
+                );
+
+                // 播放錯誤音效
+                playBeep(false);
+
+                // 5秒後自動隱藏
+                setTimeout(() => {
+                    hideResult();
+                    isProcessing = false;
+                }, 5000);
+            }
+
+            document.getElementById('scan-status').textContent = '就緒';
+
+        } catch (error) {
+            console.error('處理掃描失敗:', error);
+            errorCount++;
+            document.getElementById('error-count').textContent = errorCount;
+
+            showResult(
+                'error',
+                '系統錯誤',
+                '無法連接到伺服器',
+                error.message
+            );
+
+            document.getElementById('scan-status').textContent = '錯誤';
+
+            setTimeout(() => {
+                hideResult();
+                isProcessing = false;
+            }, 5000);
+        }
+    }
+
+    // ===== 顯示結果 =====
+    function showResult(type, title, message, detail) {
+        const resultDiv = document.getElementById('result');
+        resultDiv.className = `result ${type}`;
+        resultDiv.style.display = 'block';
+
+        // 圖示
+        const iconMap = {
+            'success': '✓',
+            'error': '✗',
+            'processing': '⏳'
+        };
+        document.getElementById('result-icon').textContent = iconMap[type] || '?';
+
+        document.getElementById('result-title').textContent = title;
+        document.getElementById('result-message').textContent = message;
+        document.getElementById('result-detail').textContent = detail;
+    }
+
+    // ===== 隱藏結果 =====
+    function hideResult() {
+        document.getElementById('result').style.display = 'none';
+    }
+
+    // ===== 播放提示音 =====
+    function playBeep(success) {
+        // 使用 Web Audio API 播放簡單提示音
+        try {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.frequency.value = success ? 800 : 400; // 成功高音，失敗低音
+            oscillator.type = 'sine';
+
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.3);
+        } catch (e) {
+            console.log('無法播放提示音:', e);
+        }
+    }
+
+    // ===== 初始化 =====
+    window.onload = function() {
+        updateMode();
+        updateActiveButtons();
+        initScanner();
+    };
+</script>
+</body>
+</html>
+
