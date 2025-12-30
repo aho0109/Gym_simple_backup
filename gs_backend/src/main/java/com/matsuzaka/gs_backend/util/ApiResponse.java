@@ -12,15 +12,15 @@ public class ApiResponse<T> {
     private boolean success;
     private int code;       // 自定義狀態碼或 HTTP 狀態碼
     private String message; // 給前端顯示的訊息 (或除錯訊息)
-    private T data;         // 實際 payload
+    private T apiData;         // 實際 payload
     private LocalDateTime timestamp;
 
     // 私有建構子，強迫使用靜態方法
-    private ApiResponse(boolean success, int code, String message, T data) {
+    private ApiResponse(boolean success, int code, String message, T apiData) {
         this.success = success;
         this.code = code;
         this.message = message;
-        this.data = data;
+        this.apiData = apiData;
         this.timestamp = LocalDateTime.now();
     }
 

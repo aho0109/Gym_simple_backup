@@ -12,7 +12,7 @@
     <div v-else class="ticket-list">
       <div v-for="ticket in tickets" :key="ticket.id" class="ticket-card">
         <div class="ticket-header">
-          <span class="facility">{{ getFacilityIcon(ticket.facility) }} {{ ticket.ticketPlanTitle }}</span>
+          <span class="facility">{{ getFacilityIcon(ticket.facility) }} {{ ticket.planTitle }}</span>
           <span :class="['status-badge', `status-${ticket.status.toLowerCase()}`]">
             {{ getStatusLabel(ticket.status) }}
           </span>
@@ -21,16 +21,19 @@
         <div class="ticket-body">
           <div class="info-row">
             <span class="label">票券編號</span>
-            <span class="value">{{ ticket.ticketNo }}</span>
+            <span class="value">{{ ticket.id }}</span>
           </div>
           <div class="info-row">
             <span class="label">有效期</span>
-            <span class="value">{{ ticket.activationDate }} ~ {{ ticket.expiryDate }}</span>
+            <span class="value">{{ ticket.startDate }} 到 {{ ticket.expireDate }}</span>
           </div>
           <div class="info-row">
             <span class="label">剩餘天數</span>
-            <span class="value" :class="{ warning: ticket.remainingDays <= 7 }">
-              {{ ticket.remainingDays }} 天
+            <span
+                class="value"
+                :class="{ warning: (Math.ceil((new Date(ticket.expireDate) - new Date()) / (1000 * 60 * 60 * 24)) <= 7) }"
+            >
+                {{ Math.max(0, Math.ceil((new Date(ticket.expireDate) - new Date()) / (1000 * 60 * 60 * 24))) }} 天
             </span>
           </div>
         </div>
@@ -61,7 +64,7 @@ const loadTickets = async () => {
   try {
     const response = await getMyTickets()
     if (response.data.code === 200) {
-      tickets.value = response.data.data
+      tickets.value = response.data.apiData
     }
   } catch (error) {
     console.error('載入票券失敗', error)

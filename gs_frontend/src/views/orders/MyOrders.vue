@@ -86,7 +86,7 @@ const loadOrders = async () => {
     const params = statusFilter.value ? { status: statusFilter.value } : {}
     const response = await getMyOrdersList(params)
     if (response.data.code === 200) {
-      orders.value = response.data.data
+      orders.value = response.data.apiData
     }
   } catch (error) {
     console.error('載入訂單失敗', error)

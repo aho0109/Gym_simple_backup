@@ -91,7 +91,7 @@ const generateQr = async () => {
     const response = await generateQrApi({ facility: selectedFacility.value })
 
     if (response.data.code === 200) {
-      qrData.value = response.data.data
+      qrData.value = response.data.apiData
       countdown.value = 15
 
       // 開始倒數

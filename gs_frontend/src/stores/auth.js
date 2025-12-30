@@ -44,7 +44,7 @@ export const useAuthStore = defineStore('auth', () => {
             console.log('Response Headers:', response.headers)
 
             if (response.data.code === 200) {
-                const { accessToken: newAccessToken, name, role, memberId } = response.data.data
+                const { accessToken: newAccessToken, name, role, memberId } = response.data.apiData
 
                 console.log('✅ 登入成功')
                 console.log('memberId:', memberId)
@@ -94,7 +94,7 @@ export const useAuthStore = defineStore('auth', () => {
             const response = await registerApi(data)
 
             if (response.data.code === 200) {
-                const { accessToken: newAccessToken, name, role, memberId } = response.data.data
+                const { accessToken: newAccessToken, name, role, memberId } = response.data.apiData
 
                 // 只保存 Access Token
                 accessToken.value = newAccessToken
@@ -163,7 +163,7 @@ export const useAuthStore = defineStore('auth', () => {
         try {
             const response = await getProfile()
             if (response.data.code === 200) {
-                user.value = response.data.data
+                user.value = response.data.apiData
             }
         } catch (error) {
             console.error('載入使用者資料失敗', error)

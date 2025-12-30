@@ -4,12 +4,36 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="df2572af-398e-47de-979e-cdb23b01a89a" name="Changes" comment="" />
+    <list default="true" id="df2572af-398e-47de-979e-cdb23b01a89a" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/security/SecurityConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/security/SecurityConfig.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/service/impl/PointAccountServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/service/impl/PointAccountServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_frontend/src/api/point.js" beforeDir="false" afterPath="$PROJECT_DIR$/gs_frontend/src/api/point.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_frontend/src/views/entry/EntryLogs.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_frontend/src/views/entry/EntryLogs.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_frontend/src/views/plans/TicketPlans.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_frontend/src/views/plans/TicketPlans.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_frontend/src/views/points/Points.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_frontend/src/views/points/Points.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_frontend/src/views/tickets/MyTickets.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_frontend/src/views/tickets/MyTickets.vue" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory"><![CDATA[{
+  "lastFilter": {
+    "state": "OPEN",
+    "assignee": "Willium1925"
+  }
+}]]></component>
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "https://github.com/Willium1925/Gym_simple.git",
+    "accountId": "afb73840-bbb9-4ddd-a1d7-bba1d6716d29"
+  }
+}]]></component>
   <component name="MavenImportPreferences">
     <option name="generalSettings">
       <MavenGeneralSettings>
@@ -17,9 +41,9 @@
       </MavenGeneralSettings>
     </option>
   </component>
-  <component name="ProjectColorInfo"><![CDATA[{
-  "associatedIndex": 6
-}]]></component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 6
+}</component>
   <component name="ProjectId" id="34utRViKkI4FTvHTQuMM3NFW5xS" />
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
@@ -29,12 +53,16 @@
   "keyToString": {
     "ModuleVcsDetector.initialDetectionPerformed": "true",
     "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "git-widget-placeholder": "copilot__v1",
     "kotlin-language-version-configured": "true",
+    "last_opened_file_path": "/Users/demo0820/IdeaProjects/Gym_simple",
     "node.js.detected.package.eslint": "true",
     "node.js.detected.package.tslint": "true",
     "node.js.selected.package.eslint": "(autodetect)",
     "node.js.selected.package.tslint": "(autodetect)",
     "nodejs_package_manager_path": "npm",
+    "settings.editor.selected.configurable": "File.Encoding",
     "vue.rearranger.settings.migration": "true"
   }
 }]]></component>
@@ -50,8 +78,8 @@
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-jdk-9823dce3aa75-bf35d07a577b-intellij.indexing.shared.core-IU-252.26830.84" />
-        <option value="bundled-js-predefined-d6986cc7102b-3aa1da707db6-JavaScript-IU-252.26830.84" />
+        <option value="bundled-jdk-9823dce3aa75-bf35d07a577b-intellij.indexing.shared.core-IU-252.27397.103" />
+        <option value="bundled-js-predefined-d6986cc7102b-3aa1da707db6-JavaScript-IU-252.27397.103" />
       </set>
     </attachedChunks>
   </component>
@@ -63,10 +91,30 @@
       <option name="presentableId" value="Default" />
       <updated>1762075278378</updated>
       <workItem from="1762075279328" duration="1773000" />
+      <workItem from="1767058772892" duration="3026000" />
     </task>
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
+  <component name="github-copilot-workspace">
+    <instructionFileLocations>
+      <option value=".github/instructions" />
+    </instructionFileLocations>
+    <promptFileLocations>
+      <option value=".github/prompts" />
+    </promptFileLocations>
   </component>
 </project>

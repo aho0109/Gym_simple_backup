@@ -93,7 +93,7 @@ api.interceptors.response.use(
                 console.log('✅ 刷新回應:', response.data)
 
                 if (response.data.code === 200) {
-                    const { accessToken: newAccessToken } = response.data.data
+                    const { accessToken: newAccessToken } = response.data.apiData
 
                     // 保存新 Access Token
                     localStorage.setItem('accessToken', newAccessToken)

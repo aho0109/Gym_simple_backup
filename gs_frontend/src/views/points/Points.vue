@@ -55,9 +55,10 @@ const loadData = async () => {
     console.log('點數帳戶回應:', accountResponse)
 
     if (accountResponse.data.code === 200) {
-      pointAccount.value = accountResponse.data.data
+      pointAccount.value = accountResponse.data.apiData
       console.log('點數帳戶載入成功:', pointAccount.value)
     } else {
+      console.error('點數帳戶載入失敗:', accountResponse)
       console.error('點數帳戶載入失敗:', accountResponse.data.message)
     }
 
@@ -67,7 +68,7 @@ const loadData = async () => {
     console.log('點數記錄回應:', logsResponse)
 
     if (logsResponse.data.code === 200) {
-      logs.value = logsResponse.data.data.content
+      logs.value = logsResponse.data.apiData.content
       console.log('點數記錄載入成功，共', logs.value.length, '筆')
     } else {
       console.error('點數記錄載入失敗:', logsResponse.data.message)

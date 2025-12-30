@@ -70,6 +70,7 @@ public class PointAccountServiceImpl implements PointAccountService {
     @Transactional(readOnly = true)
     public BigDecimal getMyBalance() {
         Member member = authService.getCurrentMemberReference();
+        System.out.println(member.getName());
         return pointAccountRepository.findByMemberId(member.getId())
                 .map(PointAccount::getBalance)
                 .orElse(BigDecimal.ZERO);

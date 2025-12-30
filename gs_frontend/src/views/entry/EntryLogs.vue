@@ -23,7 +23,7 @@
     <div v-else class="log-list">
       <div v-for="log in filteredLogs" :key="log.id" class="log-card">
         <div class="log-header">
-          <span class="facility">{{ getFacilityIcon(log.facility) }} {{ log.facilityName }}</span>
+          <span class="facility">{{ getFacilityIcon(log.facility) }} {{ log.facility }}</span>
           <span :class="['status-badge', `status-${log.status.toLowerCase()}`]">
             {{ log.status === 'COMPLETED' ? '已完成' : '進行中' }}
           </span>
@@ -45,10 +45,11 @@
           <div class="info-row" v-if="log.durationMinutes">
             <span class="label">使用時長</span>
             <span class="value">{{ formatDuration(log.durationMinutes) }}</span>
+            <span class="value">{{ log.minutes }}</span>
           </div>
-          <div class="info-row points" v-if="log.pointsEarned">
+          <div class="info-row points" v-if="log.pointReward">
             <span class="label">獲得點數</span>
-            <span class="value">+{{ log.pointsEarned }} 點</span>
+            <span class="value">+{{ log.pointReward }} 點</span>
           </div>
         </div>
       </div>
@@ -76,7 +77,7 @@ const loadLogs = async () => {
   try {
     const response = await getMyEntryLogs({ page: 0, size: 50 })
     if (response.data.code === 200) {
-      logs.value = response.data.data.content
+      logs.value = response.data.apiData.content
     }
   } catch (error) {
     console.error('載入進場記錄失敗', error)
