@@ -91,6 +91,8 @@ public class JwtService {
         System.out.println("🔨 buildToken - 開始生成 Token");
         System.out.println("👤 使用者: " + userDetails.getUsername());
         System.out.println("🔑 使用密鑰: " + jwtSecretKey);
+        System.out.println("🔑 密鑰長度: " + jwtSecretKey.length() + " 字元");
+        System.out.println("🔑 密鑰 Hash: " + Integer.toHexString(jwtSecretKey.hashCode()));
         System.out.println("⏰ 過期時間(ms): " + expiration);
 
         String token = Jwts.builder()
@@ -142,6 +144,8 @@ public class JwtService {
         System.out.println("📝 Token 前30字元: " + token.substring(0, Math.min(30, token.length())));
         System.out.println("🔑 密鑰設定: " + jwtSecretKey);
         System.out.println("🔑 密鑰長度: " + jwtSecretKey.length());
+        System.out.println("🔑 密鑰長度: " + jwtSecretKey.length() + " 字元");
+        System.out.println("🔑 密鑰 Hash: " + Integer.toHexString(jwtSecretKey.hashCode()));
 
         try {
             Key signingKey = getSigningKeyAfter64();

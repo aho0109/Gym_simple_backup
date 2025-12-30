@@ -49,10 +49,44 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         try {
             userEmail = jwtService.extractUsername(jwt);
             System.out.println("✅ JwtAuthFilter - 解析出 Email: " + userEmail);
+        } catch (io.jsonwebtoken.ExpiredJwtException e) {
+            // 明確異常 1: Token 過期
+            System.out.println("❌ JwtAuthFilter - Token 已過期: " + e.getMessage());
+            sendUnauthorizedError(response, "Token 已過期");
+            return;
+        } catch (io.jsonwebtoken.security.SignatureException e) {
+            // 明確異常 2: 簽名驗證失敗（Token 被篡改）
+            System.out.println("❌ JwtAuthFilter - Token 簽名驗證失敗: " + e.getMessage());
+            sendUnauthorizedError(response, "Token 簽名無效");
+            return;
+        } catch (io.jsonwebtoken.MalformedJwtException e) {
+            // 明確異常 3: Token 格式錯誤
+            System.out.println("❌ JwtAuthFilter - Token 格式錯誤: " + e.getMessage());
+            sendUnauthorizedError(response, "Token 格式無效");
+            return;
+        } catch (io.jsonwebtoken.UnsupportedJwtException e) {
+            // 明確異常 4: Token 類型不支援
+            System.out.println("❌ JwtAuthFilter - Token 類型不支援: " + e.getMessage());
+            sendUnauthorizedError(response, "Token 類型不支援");
+            return;
+        } catch (IllegalArgumentException e) {
+            // 明確異常 5: 必要參數缺失（如 claims 為空）
+            System.out.println("❌ JwtAuthFilter - Token 參數無效: " + e.getMessage());
+            sendUnauthorizedError(response, "Token 參數無效");
+            return;
         } catch (Exception e) {
-            System.out.println("❌ JwtAuthFilter - Token 解析失敗: " + e.getMessage());
-            // Token 解析失敗，直接放行，讓 SecurityConfig 處理 403
-            filterChain.doFilter(request, response);
+            // 其他異常：返回 500（伺服器錯誤）而不是 401
+            System.err.println("❌ JwtAuthFilter - 未預期的異常: " + e.getClass().getSimpleName());
+            System.err.println("❌ 錯誤訊息: " + e.getMessage());
+            e.printStackTrace();
+            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            response.setContentType("application/json");
+            response.setCharacterEncoding("UTF-8");
+            try {
+                response.getWriter().write("{\"error\":\"Internal Server Error\",\"message\":\"Token 處理異常\",\"status\":500}");
+            } catch (IOException ex) {
+                System.err.println("無法寫入回應: " + ex.getMessage());
+            }
             return;
         }
 
@@ -71,12 +105,37 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 SecurityContextHolder.getContext().setAuthentication(authToken);
                 System.out.println("✅ JwtAuthFilter - 認證設置完成，權限: " + userDetails.getAuthorities());
             } else {
-                System.out.println("❌ JwtAuthFilter - Token 無效或已過期");
+                // Token 簽名驗證失敗或其他驗證邏輯失敗
+                System.out.println("❌ JwtAuthFilter - Token 驗證失敗（簽名或其他原因）");
+                sendUnauthorizedError(response, "Token 驗證失敗");
+                return;
             }
+        } else if (userEmail == null) {
+            // 理論上不應該發生（因為已經在上面的 catch 中處理了），但防禦性編程
+            System.out.println("⚠️ JwtAuthFilter - 無法解析 userEmail");
+            sendUnauthorizedError(response, "Token 解析失敗");
+            return;
         } else {
-            System.out.println("⚠️ JwtAuthFilter - 跳過認證 (userEmail=" + userEmail + ", 已認證=" + (SecurityContextHolder.getContext().getAuthentication() != null) + ")");
+            // 已經認證過了，跳過
+            System.out.println("⚠️ JwtAuthFilter - 已經認證，跳過");
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    /**
+     * 輔助方法：發送 401 Unauthorized 回應
+     */
+    private void sendUnauthorizedError(HttpServletResponse response, String message) {
+        try {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setContentType("application/json");
+            response.setCharacterEncoding("UTF-8");
+            response.getWriter().write(
+                    "{\"error\":\"Unauthorized\",\"message\":\"" + message + "\",\"status\":401}"
+            );
+        } catch (IOException ex) {
+            System.err.println("無法寫入 401 回應: " + ex.getMessage());
+        }
     }
 }

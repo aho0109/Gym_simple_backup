@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RefreshToken 機制測試</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            max-width: 1000px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            cursor: pointer;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        button.danger {
+            background: #f44336;
+        }
+        button.danger:hover {
+            background: #da190b;
+        }
+        .output {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .success { color: #4EC9B0; }
+        .error { color: #F48771; }
+        .warning { color: #DCDCAA; }
+        .info { color: #9CDCFE; }
+        h1 { color: #333; }
+        h2 { color: #666; margin-top: 20px; }
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 4px;
+            margin: 5px 0;
+        }
+        .status.valid { background: #4CAF50; color: white; }
+        .status.expired { background: #f44336; color: white; }
+        .status.none { background: #999; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔄 RefreshToken 機制測試工具</h1>
+
+        <div>
+            <h2>步驟 1: 清除並登入</h2>
+            <button onclick="clearAll()">清除所有資料</button>
+            <button onclick="login()">登入 (user@example.com)</button>
+        </div>
+
+        <div>
+            <h2>步驟 2: 測試自動刷新</h2>
+            <button onclick="testAutoRefresh()">🔄 測試自動刷新 (等待 Token 過期)</button>
+            <button onclick="forceExpireToken()">⚡ 強制 Token 過期 (修改 localStorage)</button>
+            <button onclick="getProfile()">📋 取得個人資料 (觸發請求)</button>
+        </div>
+
+        <div>
+            <h2>步驟 3: 檢查狀態</h2>
+            <button onclick="checkStatus()">🔍 檢查 Token 狀態</button>
+            <button onclick="checkCookies()">🍪 檢查 Cookies</button>
+        </div>
+
+        <div>
+            <h2>步驟 4: 登出</h2>
+            <button class="danger" onclick="logout()">🚪 登出</button>
+        </div>
+
+        <div id="status" style="margin: 20px 0;"></div>
+        <div id="output" class="output">等待操作...</div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8010/api/v1';
+        let autoRefreshInterval = null;
+
+        function log(message, type = 'info') {
+            const output = document.getElementById('output');
+            const timestamp = new Date().toLocaleTimeString();
+            const className = type;
+            output.innerHTML += `<span class="${className}">[${timestamp}] ${message}</span>\n`;
+            output.scrollTop = output.scrollHeight;
+            console.log(message);
+        }
+
+        function clearOutput() {
+            document.getElementById('output').innerHTML = '';
+        }
+
+        function updateStatus(message, type = 'none') {
+            const status = document.getElementById('status');
+            status.innerHTML = `<span class="status ${type}">${message}</span>`;
+        }
+
+        function clearAll() {
+            clearOutput();
+            localStorage.clear();
+            document.cookie.split(";").forEach(c => {
+                document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+            });
+            log('✅ 已清除所有 localStorage 和 Cookies', 'success');
+            updateStatus('已清除', 'none');
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+            }
+        }
+
+        async function login() {
+            log('========================================', 'info');
+            log('📤 開始登入...', 'info');
+
+            try {
+                const response = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        email: 'user@example.com',
+                        password: 'password123'
+                    })
+                });
+
+                const data = await response.json();
+                log(`📥 回應狀態: ${response.status}`, response.ok ? 'success' : 'error');
+
+                if (data.code === 200 && data.apiData) {
+                    const { accessToken, name, role } = data.apiData;
+
+                    const cleanToken = accessToken.trim();
+                    localStorage.setItem('accessToken', cleanToken);
+                    localStorage.setItem('user', JSON.stringify({ name, role }));
+
+                    log(`✅ 登入成功`, 'success');
+                    log(`   使用者: ${name}`, 'info');
+                    log(`   角色: ${role}`, 'info');
+                    log(`   Token 長度: ${cleanToken.length}`, 'info');
+
+                    // 解析 Token
+                    const payload = JSON.parse(atob(cleanToken.split('.')[1]));
+                    const exp = new Date(payload.exp * 1000);
+                    const iat = new Date(payload.iat * 1000);
+
+                    log(`   發行時間: ${iat.toLocaleString()}`, 'info');
+                    log(`   過期時間: ${exp.toLocaleString()}`, 'info');
+                    log(`   有效期限: ${Math.floor((exp - iat) / 1000)} 秒`, 'warning');
+
+                    updateStatus('已登入 ✅ Token 有效', 'valid');
+
+                    setTimeout(() => {
+                        log(`🍪 Cookies: ${document.cookie || '(無)'}`, 'info');
+                    }, 100);
+                } else {
+                    log(`❌ 登入失敗: ${data.message || '未知錯誤'}`, 'error');
+                    updateStatus('登入失敗', 'none');
+                }
+            } catch (error) {
+                log(`❌ 請求錯誤: ${error.message}`, 'error');
+                updateStatus('登入失敗', 'none');
+            }
+            log('========================================', 'info');
+        }
+
+        function checkStatus() {
+            clearOutput();
+            log('========================================', 'info');
+            log('🔍 檢查當前狀態', 'info');
+            log('========================================', 'info');
+
+            const token = localStorage.getItem('accessToken');
+            const user = localStorage.getItem('user');
+
+            log(`📦 localStorage:`, 'info');
+            log(`   accessToken: ${token ? '存在' : '不存在'}`, token ? 'success' : 'error');
+
+            if (token) {
+                log(`   Token 長度: ${token.length}`, 'info');
+                log(`   Token 前30字元: ${token.substring(0, 30)}...`, 'info');
+
+                try {
+                    const parts = token.split('.');
+                    if (parts.length === 3) {
+                        const payload = JSON.parse(atob(parts[1]));
+                        const exp = new Date(payload.exp * 1000);
+                        const iat = new Date(payload.iat * 1000);
+                        const now = new Date();
+
+                        log(`\n📋 Token Payload:`, 'info');
+                        log(`   sub (email): ${payload.sub}`, 'info');
+                        log(`   roles: ${payload.roles || '無'}`, 'info');
+                        log(`   iat: ${iat.toLocaleString()}`, 'info');
+                        log(`   exp: ${exp.toLocaleString()}`, 'info');
+
+                        const remainingSeconds = Math.floor((exp - now) / 1000);
+                        const isValid = exp > now;
+
+                        log(`   狀態: ${isValid ? '✅ 有效' : '❌ 已過期'}`, isValid ? 'success' : 'error');
+                        log(`   ${isValid ? '剩餘' : '過期'}: ${Math.abs(remainingSeconds)} 秒`, isValid ? 'warning' : 'error');
+
+                        updateStatus(
+                            isValid ? `Token 有效 (剩餘 ${remainingSeconds}秒)` : 'Token 已過期',
+                            isValid ? 'valid' : 'expired'
+                        );
+                    }
+                } catch (e) {
+                    log(`   ⚠️ 無法解析 Token: ${e.message}`, 'error');
+                    updateStatus('Token 格式錯誤', 'expired');
+                }
+            } else {
+                updateStatus('未登入', 'none');
+            }
+
+            log(`\n   user: ${user || '不存在'}`, user ? 'success' : 'error');
+            log('========================================', 'info');
+        }
+
+        function checkCookies() {
+            clearOutput();
+            log('========================================', 'info');
+            log('🍪 檢查 Cookies', 'info');
+            log('========================================', 'info');
+
+            const cookies = document.cookie;
+            log(`當前 Cookies: ${cookies || '(無)'}`, cookies ? 'success' : 'warning');
+
+            if (cookies.includes('refresh_token')) {
+                log('✅ refresh_token Cookie 存在', 'success');
+
+                // 嘗試解析
+                const match = cookies.match(/refresh_token=([^;]+)/);
+                if (match) {
+                    const token = match[1];
+                    log(`   長度: ${token.length}`, 'info');
+                    log(`   前30字元: ${token.substring(0, 30)}...`, 'info');
+                }
+            } else {
+                log('❌ refresh_token Cookie 不存在', 'error');
+            }
+            log('========================================', 'info');
+        }
+
+        function forceExpireToken() {
+            const token = localStorage.getItem('accessToken');
+            if (!token) {
+                log('❌ 沒有 Token', 'error');
+                return;
+            }
+
+            // 生成一個已過期的假 Token（保持格式但修改過期時間）
+            try {
+                const parts = token.split('.');
+                const payload = JSON.parse(atob(parts[1]));
+
+                // 修改過期時間為過去
+                payload.exp = Math.floor(Date.now() / 1000) - 3600; // 1小時前過期
+
+                // 重新組裝（注意：簽名會失效，但我們只是測試過期）
+                const newPayload = btoa(JSON.stringify(payload));
+                const fakeToken = `${parts[0]}.${newPayload}.${parts[2]}`;
+
+                localStorage.setItem('accessToken', fakeToken);
+
+                log('⚡ 已強制 Token 過期（修改了 localStorage）', 'warning');
+                log('   現在發送請求應該會觸發刷新機制', 'info');
+                updateStatus('Token 已過期 (手動)', 'expired');
+            } catch (e) {
+                log(`❌ 無法修改 Token: ${e.message}`, 'error');
+            }
+        }
+
+        async function getProfile() {
+            const token = localStorage.getItem('accessToken');
+
+            if (!token) {
+                log('❌ 沒有 Token，請先登入', 'error');
+                return;
+            }
+
+            log('========================================', 'info');
+            log('📤 發送個人資料請求...', 'info');
+            log(`   Token 前30字元: ${token.substring(0, 30)}...`, 'info');
+
+            try {
+                const response = await fetch(`${API_BASE}/members/me`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include'
+                });
+
+                log(`📥 回應狀態: ${response.status}`, 'info');
+
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`✅ 個人資料取得成功`, 'success');
+                    log(`   姓名: ${data.name || data.apiData?.name}`, 'info');
+                    log(`   Email: ${data.email || data.apiData?.email}`, 'info');
+                } else {
+                    const error = await response.json();
+                    log(`❌ 請求失敗 (${response.status})`, 'error');
+                    log(`   訊息: ${error.message || JSON.stringify(error)}`, 'error');
+
+                    if (response.status === 401) {
+                        log(`\n💡 提示: 收到 401 錯誤`, 'warning');
+                        log(`   如果你使用了 axios 攔截器，它應該會自動刷新 Token`, 'warning');
+                        log(`   請檢查瀏覽器的 Network 面板，看是否有發送 /auth/refresh 請求`, 'warning');
+                    }
+                }
+            } catch (error) {
+                log(`❌ 請求錯誤: ${error.message}`, 'error');
+            }
+            log('========================================', 'info');
+        }
+
+        async function testAutoRefresh() {
+            clearOutput();
+            log('========================================', 'info');
+            log('🔄 開始測試自動刷新機制', 'warning');
+            log('========================================', 'info');
+
+            const token = localStorage.getItem('accessToken');
+            if (!token) {
+                log('❌ 沒有 Token，請先登入', 'error');
+                return;
+            }
+
+            // 解析過期時間
+            const payload = JSON.parse(atob(token.split('.')[1]));
+            const exp = new Date(payload.exp * 1000);
+            const now = new Date();
+            const remainingMs = exp - now;
+
+            if (remainingMs <= 0) {
+                log('⚠️ Token 已經過期，直接測試...', 'warning');
+                await getProfile();
+                return;
+            }
+
+            log(`⏰ Token 將在 ${Math.floor(remainingMs / 1000)} 秒後過期`, 'info');
+            log(`⏰ 過期時間: ${exp.toLocaleString()}`, 'info');
+            log(`\n📌 策略: 每5秒發送一次請求，等待過期後觀察自動刷新`, 'warning');
+            log(`   請保持此頁面開啟，觀察 console 輸出\n`, 'warning');
+
+            let count = 0;
+            autoRefreshInterval = setInterval(async () => {
+                count++;
+                const now = new Date();
+                const expired = now > exp;
+
+                log(`\n[測試 #${count}] ${now.toLocaleTimeString()} - Token ${expired ? '已過期 ❌' : '仍有效 ✅'}`, expired ? 'error' : 'success');
+
+                await getProfile();
+
+                if (expired && count > 1) {
+                    log(`\n✅ 測試完成！`, 'success');
+                    log(`   如果上方看到刷新成功的訊息，表示機制正常運作`, 'success');
+                    clearInterval(autoRefreshInterval);
+                    autoRefreshInterval = null;
+                }
+            }, 5000);
+
+            log(`✅ 已開始自動測試`, 'success');
+            updateStatus('自動測試進行中...', 'warning');
+        }
+
+        async function logout() {
+            log('========================================', 'info');
+            log('🚪 開始登出...', 'info');
+
+            try {
+                const response = await fetch(`${API_BASE}/auth/logout`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include'
+                });
+
+                log(`📥 登出回應狀態: ${response.status}`, 'info');
+
+                if (response.ok) {
+                    log(`✅ 後端登出成功`, 'success');
+                }
+            } catch (error) {
+                log(`⚠️ 登出請求失敗: ${error.message}`, 'warning');
+            }
+
+            // 清除本地資料
+            localStorage.removeItem('accessToken');
+            localStorage.removeItem('user');
+
+            log(`✅ 已清除 localStorage`, 'success');
+
+            setTimeout(() => {
+                const cookies = document.cookie;
+                log(`🍪 Cookies: ${cookies || '(已清除)'}`, cookies.includes('refresh_token') ? 'warning' : 'success');
+
+                if (cookies.includes('refresh_token')) {
+                    log(`⚠️ refresh_token 還在 Cookie 中！`, 'warning');
+                } else {
+                    log(`✅ refresh_token 已從 Cookie 清除`, 'success');
+                }
+            }, 100);
+
+            updateStatus('已登出', 'none');
+            log('========================================', 'info');
+
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+            }
+        }
+
+        // 頁面載入時檢查狀態
+        window.addEventListener('load', () => {
+            checkStatus();
+        });
+    </script>
+</body>
+</html>
+

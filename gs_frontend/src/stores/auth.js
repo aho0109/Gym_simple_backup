@@ -50,12 +50,16 @@ export const useAuthStore = defineStore('auth', () => {
                 console.log('memberId:', memberId)
                 console.log('name:', name)
                 console.log('role:', role)
-                console.log('accessToken 長度:', newAccessToken?.length)
+                console.log('accessToken 原始長度:', newAccessToken?.length)
+
+                // 重要：去除可能的空白字符
+                const cleanToken = newAccessToken.trim()
+                console.log('accessToken 清理後長度:', cleanToken.length)
 
                 // 只保存 Access Token 到 localStorage
                 // Refresh Token 由後端自動設置到 HttpOnly Cookie
-                accessToken.value = newAccessToken
-                localStorage.setItem('accessToken', newAccessToken)
+                accessToken.value = cleanToken
+                localStorage.setItem('accessToken', cleanToken)
 
                 // 保存使用者資訊
                 user.value = { memberId, name, role }
@@ -96,9 +100,12 @@ export const useAuthStore = defineStore('auth', () => {
             if (response.data.code === 200) {
                 const { accessToken: newAccessToken, name, role, memberId } = response.data.apiData
 
+                // 去除空白字符
+                const cleanToken = newAccessToken.trim()
+
                 // 只保存 Access Token
-                accessToken.value = newAccessToken
-                localStorage.setItem('accessToken', newAccessToken)
+                accessToken.value = cleanToken
+                localStorage.setItem('accessToken', cleanToken)
 
                 // 保存使用者資訊
                 user.value = { memberId, name, role }
@@ -176,8 +183,11 @@ export const useAuthStore = defineStore('auth', () => {
     function setAuthData(authData) {
         const { accessToken: newAccessToken, name, role, memberId } = authData
 
-        accessToken.value = newAccessToken
-        localStorage.setItem('accessToken', newAccessToken)
+        // 去除空白字符
+        const cleanToken = newAccessToken.trim()
+
+        accessToken.value = cleanToken
+        localStorage.setItem('accessToken', cleanToken)
 
         user.value = { memberId, name, role }
         localStorage.setItem('user', JSON.stringify({ memberId, name, role }))

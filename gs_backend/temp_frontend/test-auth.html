@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>認證測試工具</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            cursor: pointer;
+        }
+        .output {
+            background: #f5f5f5;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+        .success { color: green; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <h1>🔐 認證測試工具</h1>
+
+    <div>
+        <h2>1. 清除所有認證資料</h2>
+        <button onclick="clearAll()">清除 localStorage 和 Cookies</button>
+    </div>
+
+    <div>
+        <h2>2. 登入</h2>
+        <input type="email" id="email" value="user@example.com" placeholder="Email">
+        <input type="password" id="password" value="password123" placeholder="Password">
+        <button onclick="login()">登入</button>
+    </div>
+
+    <div>
+        <h2>3. 測試請求</h2>
+        <button onclick="getProfile()">取得個人資料</button>
+        <button onclick="getPlans()">取得票券方案</button>
+    </div>
+
+    <div>
+        <h2>4. 檢查狀態</h2>
+        <button onclick="checkStatus()">檢查 Token 狀態</button>
+    </div>
+
+    <div id="output" class="output">等待操作...</div>
+
+    <script>
+        const API_BASE = 'http://localhost:8010/api/v1';
+
+        function log(message, type = 'info') {
+            const output = document.getElementById('output');
+            const timestamp = new Date().toLocaleTimeString();
+            const className = type === 'error' ? 'error' : type === 'success' ? 'success' : '';
+            output.innerHTML += `<span class="${className}">[${timestamp}] ${message}</span>\n`;
+            console.log(message);
+        }
+
+        function clearAll() {
+            localStorage.clear();
+            document.cookie.split(";").forEach(c => {
+                document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+            });
+            document.getElementById('output').innerHTML = '';
+            log('✅ 已清除所有 localStorage 和 Cookies', 'success');
+        }
+
+        async function login() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            log('📤 發送登入請求...');
+            log(`   Email: ${email}`);
+
+            try {
+                const response = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include', // 重要：允許接收 Cookie
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+                log(`📥 回應狀態: ${response.status}`);
+                log(`📥 回應資料: ${JSON.stringify(data, null, 2)}`);
+
+                if (data.code === 200 && data.apiData) {
+                    const { accessToken, name, role } = data.apiData;
+
+                    // 檢查 Token
+                    log(`\n🔍 Token 檢查:`);
+                    log(`   原始長度: ${accessToken.length}`);
+                    log(`   Trim 後長度: ${accessToken.trim().length}`);
+                    log(`   前30字元: ${accessToken.substring(0, 30)}...`);
+                    log(`   包含空白: ${accessToken !== accessToken.trim() ? '是 ⚠️' : '否 ✅'}`);
+
+                    // 儲存
+                    const cleanToken = accessToken.trim();
+                    localStorage.setItem('accessToken', cleanToken);
+                    localStorage.setItem('user', JSON.stringify({ name, role }));
+
+                    log(`\n✅ 登入成功`, 'success');
+                    log(`   使用者: ${name}`);
+                    log(`   角色: ${role}`);
+
+                    // 檢查 Cookie
+                    setTimeout(() => {
+                        log(`\n🍪 Cookies: ${document.cookie || '(無)'}`);
+                    }, 100);
+                } else {
+                    log(`❌ 登入失敗: ${data.message || '未知錯誤'}`, 'error');
+                }
+            } catch (error) {
+                log(`❌ 請求錯誤: ${error.message}`, 'error');
+            }
+        }
+
+        async function getProfile() {
+            const token = localStorage.getItem('accessToken');
+
+            if (!token) {
+                log('❌ 沒有 Token，請先登入', 'error');
+                return;
+            }
+
+            log('📤 發送個人資料請求...');
+            log(`   Token 長度: ${token.length}`);
+            log(`   Token 前30字元: ${token.substring(0, 30)}...`);
+
+            try {
+                const response = await fetch(`${API_BASE}/members/me`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include'
+                });
+
+                log(`📥 回應狀態: ${response.status}`);
+
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`✅ 個人資料取得成功`, 'success');
+                    log(`   資料: ${JSON.stringify(data, null, 2)}`);
+                } else {
+                    const error = await response.json();
+                    log(`❌ 請求失敗 (${response.status})`, 'error');
+                    log(`   錯誤: ${JSON.stringify(error, null, 2)}`);
+                }
+            } catch (error) {
+                log(`❌ 請求錯誤: ${error.message}`, 'error');
+            }
+        }
+
+        async function getPlans() {
+            log('📤 發送票券方案請求（公開 API）...');
+
+            try {
+                const response = await fetch(`${API_BASE}/ticket-plans`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                log(`📥 回應狀態: ${response.status}`);
+
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`✅ 票券方案取得成功`, 'success');
+                    log(`   數量: ${data.apiData?.length || 0}`);
+                } else {
+                    const error = await response.json();
+                    log(`❌ 請求失敗 (${response.status})`, 'error');
+                    log(`   錯誤: ${JSON.stringify(error, null, 2)}`);
+                }
+            } catch (error) {
+                log(`❌ 請求錯誤: ${error.message}`, 'error');
+            }
+        }
+
+        function checkStatus() {
+            log('🔍 檢查當前狀態:');
+
+            const token = localStorage.getItem('accessToken');
+            const user = localStorage.getItem('user');
+
+            log(`\n📦 localStorage:`);
+            log(`   accessToken: ${token ? token.substring(0, 30) + '...' : '(無)'}`);
+            log(`   Token 長度: ${token ? token.length : 0}`);
+            log(`   user: ${user || '(無)'}`);
+
+            log(`\n🍪 Cookies:`);
+            log(`   ${document.cookie || '(無)'}`);
+
+            if (token) {
+                try {
+                    // 解析 JWT payload（不驗證簽名）
+                    const parts = token.split('.');
+                    if (parts.length === 3) {
+                        const payload = JSON.parse(atob(parts[1]));
+                        const exp = new Date(payload.exp * 1000);
+                        const now = new Date();
+
+                        log(`\n📋 Token Payload:`);
+                        log(`   sub (email): ${payload.sub}`);
+                        log(`   iat: ${new Date(payload.iat * 1000).toLocaleString()}`);
+                        log(`   exp: ${exp.toLocaleString()}`);
+                        log(`   狀態: ${exp > now ? '✅ 有效' : '❌ 已過期'}`);
+                        log(`   剩餘: ${Math.max(0, Math.floor((exp - now) / 1000))} 秒`);
+                    }
+                } catch (e) {
+                    log(`   ⚠️ 無法解析 Token: ${e.message}`);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
+

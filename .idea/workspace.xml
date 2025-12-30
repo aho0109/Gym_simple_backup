@@ -5,20 +5,16 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="df2572af-398e-47de-979e-cdb23b01a89a" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/test-auth.html" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/test-refresh.html" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/resources/db/playGround.sql" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/resources/db/playGround.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/api/auth.js" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/api/auth.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/security/JwtAuthFilter.java" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/security/JwtAuthFilter.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/security/JwtService.java" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/security/JwtService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/resources/application.properties" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/resources/application.properties" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/stores/auth.js" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/stores/auth.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/utils/request.js" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/utils/request.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/admin/Plans.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/admin/Plans.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/auth/Login.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/auth/Login.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/entry/EntryLogs.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/entry/EntryLogs.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/plans/TicketPlans.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/plans/TicketPlans.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/points/Points.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/points/Points.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/profile/Profile.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/profile/Profile.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/qr/QrCode.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/qr/QrCode.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/tickets/MyTickets.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/tickets/MyTickets.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_frontend/src/views/qr/QrCode.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_frontend/src/views/qr/QrCode.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_frontend/src/stores/auth.js" beforeDir="false" afterPath="$PROJECT_DIR$/gs_frontend/src/stores/auth.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_frontend/src/utils/request.js" beforeDir="false" afterPath="$PROJECT_DIR$/gs_frontend/src/utils/request.js" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
