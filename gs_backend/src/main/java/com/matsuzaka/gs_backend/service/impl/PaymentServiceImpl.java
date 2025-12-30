@@ -1,22 +1,19 @@
 package com.matsuzaka.gs_backend.service.impl;
 
 import com.matsuzaka.gs_backend.ecpay.EcpayService;
-import com.matsuzaka.gs_backend.model.entity.Payment;
-import com.matsuzaka.gs_backend.model.entity.PurchasedTicket;
-import com.matsuzaka.gs_backend.model.entity.TicketOrder;
-import com.matsuzaka.gs_backend.model.repository.PaymentRepository;
-import com.matsuzaka.gs_backend.model.repository.PurchasedTicketRepository;
-import com.matsuzaka.gs_backend.model.repository.TicketOrderRepository;
+import com.matsuzaka.gs_backend.model.entity.*;
+import com.matsuzaka.gs_backend.model.repository.*;
 import com.matsuzaka.gs_backend.service.PaymentService;
 import jakarta.transaction.Transactional;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class PaymentServiceImpl implements PaymentService {
@@ -24,15 +21,22 @@ public class PaymentServiceImpl implements PaymentService {
     private final TicketOrderRepository ticketOrderRepository;
     private final PurchasedTicketRepository purchasedTicketRepository;
     private final PaymentRepository paymentRepository;
+    private final PointAccountRepository pointAccountRepository;
+    private final PointLogRepository pointLogRepository;
     private final EcpayService ecpayService;
 
-    public PaymentServiceImpl(TicketOrderRepository ticketOrderRepository,
-                              PurchasedTicketRepository purchasedTicketRepository,
-                              PaymentRepository paymentRepository,
-                              EcpayService ecpayService) {
+    public PaymentServiceImpl(
+            TicketOrderRepository ticketOrderRepository,
+            PurchasedTicketRepository purchasedTicketRepository,
+            PaymentRepository paymentRepository,
+            PointAccountRepository pointAccountRepository,
+            PointLogRepository pointLogRepository,
+            EcpayService ecpayService) {
         this.ticketOrderRepository = ticketOrderRepository;
         this.purchasedTicketRepository = purchasedTicketRepository;
         this.paymentRepository = paymentRepository;
+        this.pointAccountRepository = pointAccountRepository;
+        this.pointLogRepository = pointLogRepository;
         this.ecpayService = ecpayService;
     }
 
@@ -107,6 +111,7 @@ public class PaymentServiceImpl implements PaymentService {
         if (payment != null) {
             payment.setStatus(Payment.Status.SUCCESS);
             payment.setPaymentTime(parseEcpayDate(tradeDateStr));
+            payment.setTradeNo(params.get("TradeNo")); // 綠界交易編號
             paymentRepository.save(payment);
         }
 
@@ -118,20 +123,58 @@ public class PaymentServiceImpl implements PaymentService {
         PurchasedTicket ticket = PurchasedTicket.createActive(order, paymentTime);
         purchasedTicketRepository.save(ticket);
 
+        // 6.4 ⭐ 發放購買回饋點數
+        if (order.getPointReward().compareTo(BigDecimal.ZERO) > 0) {
+            issuePointReward(order);
+        }
+
         return "1|OK";
+    }
+
+    /**
+     * 發放購買回饋點數
+     */
+    private void issuePointReward(TicketOrder order) {
+        System.out.println("🎁 開始發放購買回饋點數：訂單 #" + order.getId());
+
+        // 查詢點數帳戶
+        PointAccount pointAccount = pointAccountRepository.findByMemberId(order.getMember().getId())
+                .orElseThrow(() -> new RuntimeException("點數帳戶不存在"));
+
+        // 增加餘額
+        BigDecimal newBalance = pointAccount.getBalance().add(order.getPointReward());
+        pointAccount.setBalance(newBalance);
+        pointAccountRepository.save(pointAccount);
+
+        // 建立點數異動記錄
+        PointLog pointLog = new PointLog();
+        pointLog.setId(UUID.randomUUID().toString());
+        pointLog.setPointAccount(pointAccount);
+        pointLog.setType(PointLog.Type.REWARD_PURCHASE);
+        pointLog.setAmount(order.getPointReward());
+        pointLog.setBalanceAfter(newBalance);
+        pointLog.setDescription("購買票券回饋：" + order.getTicketPlan().getTitle());
+        pointLog.setRelatedTicketOrder(order);
+        pointLog.setStatus(PointLog.Status.COMPLETED);
+        pointLogRepository.save(pointLog);
+
+        System.out.println("✅ 購買回饋點數發放成功：+" + order.getPointReward() + " 點");
     }
 
     @Override
     @Transactional
     public void confirmZeroAmountOrder(Long orderId) {
+        System.out.println("💰 處理 0 元訂單確認：訂單 #" + orderId);
+
         TicketOrder order = ticketOrderRepository.findById(orderId)
-                .orElseThrow(() -> new RuntimeException("Order not found"));
+                .orElseThrow(() -> new RuntimeException("訂單不存在"));
 
         // 驗證
         if (order.getFinalAmount() > 0) {
             throw new RuntimeException("非 0 元訂單，不可直接確認");
         }
         if (order.getStatus() == TicketOrder.Status.PAID) {
+            System.out.println("⚠️ 訂單已完成，跳過處理");
             return;
         }
 
@@ -140,13 +183,25 @@ public class PaymentServiceImpl implements PaymentService {
         ticketOrderRepository.save(order);
 
         // 更新 Payment
-        // 這裡需要找到關聯的 Payment，假設 1 對 1
-        // Payment payment = paymentRepository.findByTicketOrderId(orderId)...
-        // payment.setStatus(SUCCESS)... (省略)
+        Payment payment = paymentRepository.findByTicketOrderId(orderId)
+                .orElse(null);
+
+        if (payment != null) {
+            payment.setStatus(Payment.Status.SUCCESS);
+            payment.setPaymentTime(LocalDateTime.now());
+            paymentRepository.save(payment);
+        }
 
         // 產生票券
         PurchasedTicket ticket = PurchasedTicket.createActive(order, LocalDateTime.now());
         purchasedTicketRepository.save(ticket);
+
+        // 發放購買回饋點數
+        if (order.getPointReward().compareTo(BigDecimal.ZERO) > 0) {
+            issuePointReward(order);
+        }
+
+        System.out.println("✅ 0 元訂單處理完成");
     }
 
     // --- 私有工具方法 ---

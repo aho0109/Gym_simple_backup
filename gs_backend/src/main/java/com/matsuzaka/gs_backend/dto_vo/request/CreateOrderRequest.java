@@ -7,16 +7,17 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * 建立訂單請求--請求DTO
+ * 建立訂單請求 DTO
  */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class CreateOrderRequest {
-    private Long ticketPlanId;
-    // 不需要 memberId，因為會從 Token 拿
 
-    @Min(value = 0, message = "兌換點數不能為負數")
-    @NotNull(message = "兌換點數不能為空")
+    @NotNull(message = "票券方案 ID 不能為空")
+    private Long ticketPlanId;
+
+    @NotNull(message = "折抵點數不能為空")
+    @Min(value = 0, message = "折抵點數不能為負數")
     private Integer pointRedeemed;
 }

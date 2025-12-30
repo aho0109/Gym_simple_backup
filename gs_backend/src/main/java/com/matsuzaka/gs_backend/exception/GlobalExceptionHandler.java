@@ -34,6 +34,18 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * 處理訂單相關業務異常
+     */
+    @ExceptionHandler(OrderException.class)
+    public ResponseEntity<ApiResponse<Void>> handleOrderException(OrderException ex) {
+        log.warn("OrderException: {}", ex.getMessage());
+        return new ResponseEntity<>(
+                ApiResponse.error(HttpStatus.BAD_REQUEST.value(), ex.getMessage()),
+                HttpStatus.BAD_REQUEST
+        );
+    }
+
+    /**
      * 處理 DTO 驗證錯誤 (@Valid 失敗時)
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)

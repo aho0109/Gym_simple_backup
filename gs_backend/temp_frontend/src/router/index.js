@@ -69,6 +69,12 @@ const routes = [
     component: () => import('@/views/profile/Profile.vue'),
     meta: { requiresAuth: true }
   },
+  {
+    path: '/payment/result',
+    name: 'PaymentResult',
+    component: () => import('@/views/PaymentResult.vue'),
+    meta: { requiresAuth: false }
+  },
   // 管理者路由
   {
     path: '/admin',

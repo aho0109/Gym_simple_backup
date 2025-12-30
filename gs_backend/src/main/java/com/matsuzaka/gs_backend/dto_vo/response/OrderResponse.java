@@ -7,16 +7,26 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 /**
- * 訂單建立成功回傳--回傳DTO
+ * 訂單回應 DTO
  */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class OrderResponse {
     private Long orderId;
-    private Integer amount;
-    private String status; // "PENDING"
+    private Long ticketPlanId;
+    private String ticketPlanTitle;
+    private String facility; // GYM / SWIM
+
+    private Integer originPrice;
+    private Integer pointRedeemed;
+    private Integer finalAmount;
+    private String pointReward; // 使用 String 避免前端精度問題
+
+    private String status; // PENDING / PAID / CANCELLED / REFUNDED
+    private LocalDateTime createdTime;
     private LocalDateTime expireTime;
-    // 這裡通常會回傳綠界 (ECPay) 需要的 Form Data 或付款連結
+
+    // 支付相關（僅在建立訂單時返回）
     private String paymentUrl;
 }

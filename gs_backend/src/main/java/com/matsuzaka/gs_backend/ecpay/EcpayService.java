@@ -35,7 +35,8 @@ public class EcpayService {
         params.put("TradeDesc", "SportsCenterTicketPurchase");
         params.put("ItemName", order.getTicketPlan().getTitle()); // 商品名稱
         params.put("ReturnURL", ecpayProperties.getReturnUrl()); // Server端回調
-        params.put("ClientBackURL", ecpayProperties.getClientBackUrl()); // Client端付款完成導回
+        // Client端付款完成導回，附加訂單 ID
+        params.put("ClientBackURL", ecpayProperties.getClientBackUrl() + "?orderId=" + order.getId());
         params.put("ChoosePayment", "ALL"); // 允許所有支付方式
         params.put("EncryptType", "1"); // SHA256
         // 注意：ClientBackURL 是使用者在綠界付款成功後，瀏覽器會被導向的URL。

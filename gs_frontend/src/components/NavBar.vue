@@ -11,6 +11,7 @@
 
         <template v-if="authStore.isLoggedIn">
           <RouterLink to="/my-tickets" class="nav-link">我的票券</RouterLink>
+          <RouterLink to="/my-orders" class="nav-link">訂單紀錄</RouterLink>
           <RouterLink to="/qr-code" class="nav-link">進場 QR</RouterLink>
           <RouterLink to="/points" class="nav-link">我的點數</RouterLink>
           <RouterLink to="/entry-logs" class="nav-link">使用記錄</RouterLink>

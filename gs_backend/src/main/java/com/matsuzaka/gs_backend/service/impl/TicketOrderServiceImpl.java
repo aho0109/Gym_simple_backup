@@ -3,6 +3,7 @@ package com.matsuzaka.gs_backend.service.impl;
 import com.matsuzaka.gs_backend.dto_vo.request.CreateOrderRequest;
 import com.matsuzaka.gs_backend.dto_vo.response.OrderResponse;
 import com.matsuzaka.gs_backend.ecpay.EcpayService;
+import com.matsuzaka.gs_backend.exception.OrderException;
 import com.matsuzaka.gs_backend.model.entity.*;
 import com.matsuzaka.gs_backend.model.mapper.TicketOrderMapper;
 import com.matsuzaka.gs_backend.model.repository.*;
@@ -18,6 +19,7 @@ import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class TicketOrderServiceImpl implements TicketOrderService {
@@ -73,13 +75,13 @@ public class TicketOrderServiceImpl implements TicketOrderService {
     }
 
 
-    /** 建立訂單流程
+    /**
+     * 建立訂單流程
      * 1. 驗證方案有效性
      * 2. 業務規則檢查 (Business Check)
      * 3. 資料快照 (Snapshotting)
      * 4. 併發鎖定 (Concurrency Lock)
      */
-    /** TODO: 在 Controller 的方法參數前加上 @Valid：*/
     @Override
     @Transactional
     public OrderResponse createOrder(CreateOrderRequest createOrderRequest) {
@@ -93,10 +95,10 @@ public class TicketOrderServiceImpl implements TicketOrderService {
 
         // 2. 查詢並驗證方案 (TicketPlan)
         TicketPlan plan = ticketPlanRepository.findById(createOrderRequest.getTicketPlanId())
-                .orElseThrow(() -> new RuntimeException("方案不存在"));
+                .orElseThrow(OrderException.PlanNotFoundException::new);
         //    檢查方案狀態
         if (plan.getStatus() != TicketPlan.Status.ACTIVE) {
-            throw new RuntimeException("此方案已下架");
+            throw new OrderException.PlanNotActiveException();
         }
 
         // =================================================================
@@ -114,7 +116,8 @@ public class TicketOrderServiceImpl implements TicketOrderService {
         );
 
         if (hasBlockingTicket) {
-            throw new RuntimeException("您在此場域已有有效票券，無需重複購買。");
+            String facilityName = plan.getFacility() == Facility.GYM ? "健身房" : "游泳池";
+            throw new OrderException.HasActiveTicketException(facilityName);
         }
 
         // 4. 點數折抵邏輯 (使用悲觀鎖防止超扣)
@@ -125,11 +128,11 @@ public class TicketOrderServiceImpl implements TicketOrderService {
                     .orElseThrow(() -> new RuntimeException("點數帳戶不存在"));
             // 檢查餘額
             if (pointAccount.getBalance().intValue() < createOrderRequest.getPointRedeemed()) {
-                throw new RuntimeException("點數餘額不足");
+                throw new OrderException.InsufficientPointsException();
             }
             // 確保折抵點數不超過方案原價
             if (pointRedeemed > plan.getPrice()) {
-                throw new RuntimeException("折抵點數不可超過商品原價");
+                throw new OrderException.ExcessiveRedemptionException();
             }
 
             // 扣除點數 (更新餘額)，注意：這裡是 BigDecimal 計算
@@ -200,7 +203,7 @@ public class TicketOrderServiceImpl implements TicketOrderService {
 
         } catch (DataIntegrityViolationException e) {
             // 這代表在極短時間內，有另一個 Thread 已經先 INSERT 成功了
-            throw new RuntimeException("您已有一筆待付款訂單，請勿重複操作。");
+            throw new OrderException.DuplicatePendingOrderException();
         }
     }
 
@@ -234,11 +237,11 @@ public class TicketOrderServiceImpl implements TicketOrderService {
     @Transactional(readOnly = true)
     public OrderResponse getOrderDetail(Long orderId, Long memberId) {
         TicketOrder order = ticketOrderRepository.findById(orderId)
-                .orElseThrow(() -> new RuntimeException("訂單不存在"));
+                .orElseThrow(OrderException.OrderNotFoundException::new);
 
         // 驗證訂單所有權
         if (!order.getMember().getId().equals(memberId)) {
-            throw new RuntimeException("無權查看此訂單");
+            throw new OrderException.UnauthorizedOrderAccessException();
         }
 
         return ticketOrderMapper.toResponse(order);
@@ -248,21 +251,21 @@ public class TicketOrderServiceImpl implements TicketOrderService {
     @Transactional
     public void cancelOrder(Long orderId, Long memberId) {
         TicketOrder order = ticketOrderRepository.findById(orderId)
-                .orElseThrow(() -> new RuntimeException("訂單不存在"));
+                .orElseThrow(OrderException.OrderNotFoundException::new);
 
         // 驗證訂單所有權
         if (!order.getMember().getId().equals(memberId)) {
-            throw new RuntimeException("無權操作此訂單");
+            throw new OrderException.UnauthorizedOrderAccessException();
         }
 
         // 只能取消 PENDING 狀態的訂單
         if (order.getStatus() != TicketOrder.Status.PENDING) {
-            throw new RuntimeException("只能取消待付款的訂單");
+            throw new OrderException.InvalidOrderStatusException("只能取消待付款的訂單");
         }
 
         // 檢查訂單是否已過期
         if (order.getExpireTime().isBefore(java.time.LocalDateTime.now())) {
-            throw new RuntimeException("訂單已過期");
+            throw new OrderException.OrderExpiredException();
         }
 
         // 更新訂單狀態為 CANCELLED
@@ -280,7 +283,7 @@ public class TicketOrderServiceImpl implements TicketOrderService {
 
             // 建立點數退還記錄
             PointLog refundLog = new PointLog();
-            refundLog.setId(java.util.UUID.randomUUID().toString());
+            refundLog.setId(UUID.randomUUID().toString());
             refundLog.setPointAccount(pointAccount);
             refundLog.setType(PointLog.Type.SYSTEM_ADJUSTMENT);
             refundLog.setAmount(refundAmount);
@@ -290,14 +293,6 @@ public class TicketOrderServiceImpl implements TicketOrderService {
             refundLog.setStatus(PointLog.Status.COMPLETED);
             pointLogRepository.save(refundLog);
         }
-    }
-
-    // --- Private Helper Methods ---
-
-    // 點數回饋計算(已移到 TicketOrder Entity 的 create 方法中)
-    private BigDecimal calculatePointReward(int origPrice, BigDecimal rewardRate) {
-        BigDecimal price = BigDecimal.valueOf(origPrice);
-        return price.multiply(rewardRate).setScale(1, BigDecimal.ROUND_DOWN);
     }
 }
 

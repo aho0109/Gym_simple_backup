@@ -25,7 +25,7 @@
 
     <div v-else class="plan-grid">
       <div v-for="plan in filteredPlans" :key="plan.id" class="plan-card">
-        <div class="facility-badge">{{ plan.facilityName }}</div>
+        <div class="facility-badge">{{ getFacilityName(plan.facility) }}</div>
         <h3>{{ plan.title }}</h3>
         <div class="plan-info">
           <div class="info-item">
@@ -43,6 +43,14 @@
         </button>
       </div>
     </div>
+
+    <!-- 購買確認對話框 -->
+    <PurchaseModal
+        :show="showPurchaseModal"
+        :plan="selectedPlan"
+        @close="showPurchaseModal = false"
+        @confirm="handlePurchaseConfirm"
+    />
   </div>
 </template>
 
@@ -51,41 +59,30 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { getAllPlans } from '@/api/ticketPlan'
+import { createOrder, confirmZeroOrder } from '@/api/order'
+import PurchaseModal from '@/components/PurchaseModal.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
 const plans = ref([])
 const filter = ref('ALL')
 const loading = ref(true)
-
-const filteredPlans00 = computed(() => {
-  if (filter.value === 'ALL') {
-    return plans.value
-  }
-  return plans.value.filter(plan => {
-    return plan.facility.includes(filter.value === 'GYM' ? '健身房' : '游泳池')
-  })
-})
-
-// 修改：安全檢查 facilityName，避免 includes 在 undefined 上拋錯
-const filteredPlans01 = computed(() => {
-  if (filter.value === 'ALL') {
-    console.log("測試")
-    console.log(plans.value)
-    console.log(filter.value)
-    return plans.value
-  }
-  const target = filter.value === 'GYM' ? 'GYM' : 'SWIM'
-  return plans.value.filter(plan => {
-    const name = plan && plan.facility != null ? String(plan.facility) : ''
-    return name.includes(target)
-  })
-})
+const showPurchaseModal = ref(false)
+const selectedPlan = ref({})
 
 const filteredPlans = computed(() => {
   if (filter.value === 'ALL') return plans.value
   return plans.value.filter(plan => plan && plan.facility === filter.value)
 })
+
+// 轉換場域代碼為中文名稱
+const getFacilityName = (facility) => {
+  const facilityMap = {
+    'GYM': '🏋️ 健身房',
+    'SWIM': '🏊 游泳池'
+  }
+  return facilityMap[facility] || facility
+}
 
 const loadPlans = async () => {
   loading.value = true
@@ -96,6 +93,7 @@ const loadPlans = async () => {
     }
   } catch (error) {
     console.error('載入方案失敗', error)
+    alert('載入方案失敗，請稍後再試')
   } finally {
     loading.value = false
   }
@@ -107,7 +105,86 @@ const handleBuy = (plan) => {
     router.push('/login')
     return
   }
-  alert('購買功能開發中...')
+
+  selectedPlan.value = plan
+  showPurchaseModal.value = true
+}
+
+const handlePurchaseConfirm = async (orderData) => {
+  console.log('=== 開始創建訂單 ===')
+  console.log('訂單資料:', orderData)
+
+  try {
+    // 1. 創建訂單
+    const response = await createOrder(orderData)
+    console.log('訂單創建回應:', response.data)
+
+    if (response.data.code === 200) {
+      const orderResult = response.data.apiData
+      showPurchaseModal.value = false
+
+      // 2. 判斷支付方式
+      if (orderResult.finalAmount === 0) {
+        // 0 元訂單：直接確認
+        await handleZeroAmountOrder(orderResult.orderId)
+      } else {
+        // 需要付款：跳轉綠界
+        handleEcpayPayment(orderResult.paymentUrl, orderResult.orderId)
+      }
+    } else {
+      alert(response.data.message || '訂單創建失敗')
+    }
+  } catch (error) {
+    console.error('購買失敗:', error)
+    const errorMsg = error.response?.data?.message || '購買失敗，請稍後再試'
+    alert(errorMsg)
+  }
+}
+
+/**
+ * 處理 0 元訂單
+ */
+const handleZeroAmountOrder = async (orderId) => {
+  console.log('💰 處理 0 元訂單:', orderId)
+
+  try {
+    const response = await confirmZeroOrder(orderId)
+    console.log('0 元訂單確認回應:', response.data)
+
+    if (response.data.code === 200) {
+      alert('購買成功！')
+      router.push('/my-tickets')
+    } else {
+      alert('訂單確認失敗')
+    }
+  } catch (error) {
+    console.error('0 元訂單確認失敗:', error)
+    alert('訂單確認失敗，請聯繫客服')
+  }
+}
+
+/**
+ * 處理綠界支付
+ */
+const handleEcpayPayment = (paymentFormHtml, orderId) => {
+  console.log('🏦 跳轉綠界支付...')
+  console.log('訂單 ID:', orderId)
+
+  // 創建隱藏的容器並插入表單
+  const formContainer = document.createElement('div')
+  formContainer.style.display = 'none'
+  formContainer.innerHTML = paymentFormHtml
+  document.body.appendChild(formContainer)
+
+  // 表單會自動提交（後端的 paymentUrl 包含自動提交的 script）
+  // 如果沒有自動提交，手動觸發
+  setTimeout(() => {
+    const form = formContainer.querySelector('form')
+    if (form) {
+      console.log('✅ 手動提交表單')
+      form.submit()
+    }
+  }, 100)
 }
 
 onMounted(() => {
@@ -119,6 +196,11 @@ onMounted(() => {
 .plans-page {
   max-width: 1200px;
   margin: 0 auto;
+  padding: 20px;
+}
+
+h1 {
+  margin-bottom: 30px;
 }
 
 .filter-tabs {
@@ -213,6 +295,24 @@ onMounted(() => {
 
 .plan-card .btn {
   width: 100%;
+  padding: 12px;
+  background: #007bff;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background 0.3s;
+}
+
+.plan-card .btn:hover {
+  background: #0056b3;
+}
+
+.loading, .empty-state {
+  text-align: center;
+  padding: 40px;
+  color: #666;
 }
 </style>
 

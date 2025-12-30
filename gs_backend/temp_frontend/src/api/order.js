@@ -38,3 +38,9 @@ export function cancelOrder(orderId) {
   return api.post(`/ticket-orders/${orderId}/cancel`)
 }
 
+/**
+ * 確認 0 元訂單
+ */
+export function confirmZeroOrder(orderId) {
+  return api.post(`/payments/confirm-zero/${orderId}`)
+}

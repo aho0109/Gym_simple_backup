@@ -5,16 +5,39 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="df2572af-398e-47de-979e-cdb23b01a89a" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/test-auth.html" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/test-refresh.html" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/PURCHASE_FEATURE_COMPLETE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/gs_backend/ECPAY_CLIENT_BACK_URL_FIX.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/gs_backend/QUICK_START_GUIDE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/gs_backend/TICKET_PURCHASE_API.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/gs_backend/TICKET_PURCHASE_COMPLETION_REPORT.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/gs_backend/TICKET_PURCHASE_SUMMARY.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/gs_backend/TICKET_PURCHASE_TEST_CHECKLIST.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/exception/OrderException.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/FRONTEND_PURCHASE_COMPLETE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/FRONTEND_PURCHASE_FIX.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/components/PurchaseModal.vue" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/PaymentResult.vue" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/gs_frontend/src/components/PurchaseModal.vue" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/gs_frontend/src/views/PaymentResult.vue" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/security/JwtAuthFilter.java" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/security/JwtAuthFilter.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/security/JwtService.java" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/security/JwtService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/dto_vo/request/CreateOrderRequest.java" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/dto_vo/request/CreateOrderRequest.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/dto_vo/response/OrderResponse.java" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/dto_vo/response/OrderResponse.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/ecpay/EcpayService.java" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/ecpay/EcpayService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/exception/GlobalExceptionHandler.java" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/exception/GlobalExceptionHandler.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/model/mapper/TicketOrderMapper.java" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/model/mapper/TicketOrderMapper.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/model/repository/PaymentRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/model/repository/PaymentRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/model/repository/TicketOrderRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/model/repository/TicketOrderRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/scheduler/OrderScheduler.java" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/scheduler/OrderScheduler.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/service/impl/PaymentServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/service/impl/PaymentServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/service/impl/TicketOrderServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/service/impl/TicketOrderServiceImpl.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/gs_backend/src/main/resources/application.properties" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/resources/application.properties" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/stores/auth.js" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/stores/auth.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/utils/request.js" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/utils/request.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_frontend/src/stores/auth.js" beforeDir="false" afterPath="$PROJECT_DIR$/gs_frontend/src/stores/auth.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_frontend/src/utils/request.js" beforeDir="false" afterPath="$PROJECT_DIR$/gs_frontend/src/utils/request.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/api/order.js" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/api/order.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/router/index.js" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/router/index.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/plans/TicketPlans.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/plans/TicketPlans.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_frontend/src/api/order.js" beforeDir="false" afterPath="$PROJECT_DIR$/gs_frontend/src/api/order.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_frontend/src/components/NavBar.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_frontend/src/components/NavBar.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_frontend/src/router/index.js" beforeDir="false" afterPath="$PROJECT_DIR$/gs_frontend/src/router/index.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_frontend/src/views/plans/TicketPlans.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_frontend/src/views/plans/TicketPlans.vue" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -93,7 +116,7 @@
       <option name="presentableId" value="Default" />
       <updated>1762075278378</updated>
       <workItem from="1762075279328" duration="1773000" />
-      <workItem from="1767058772892" duration="4378000" />
+      <workItem from="1767058772892" duration="4983000" />
     </task>
     <servers />
   </component>
