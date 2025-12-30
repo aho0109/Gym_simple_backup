@@ -26,12 +26,19 @@ public interface EntryLogRepository extends JpaRepository<EntryLog, Long> {
      */
     List<EntryLog> findByMemberIdAndFacilityOrderByEntryTimeDesc(Long memberId, Facility facility);
 
+//    /**
+//     * 查詢會員是否有未完成的進場記錄（還沒離場）
+//     * 用於防止同一場域重複進場
+//     */
+//    @Query("SELECT e FROM EntryLog e WHERE e.member.id = :memberId AND e.facility = :facility AND e.exitTime IS NULL ORDER BY e.entryTime DESC")
+//    Optional<EntryLog> findUncompletedEntry(@Param("memberId") Long memberId, @Param("facility") Facility facility);
+
     /**
      * 查詢會員是否有未完成的進場記錄（還沒離場）
      * 用於防止同一場域重複進場
+     * 返回最新的一筆未完成記錄
      */
-    @Query("SELECT e FROM EntryLog e WHERE e.member.id = :memberId AND e.facility = :facility AND e.exitTime IS NULL ORDER BY e.entryTime DESC")
-    Optional<EntryLog> findUncompletedEntry(@Param("memberId") Long memberId, @Param("facility") Facility facility);
+    Optional<EntryLog> findFirstByMemberIdAndFacilityAndExitTimeIsNullOrderByEntryTimeDesc(Long memberId, Facility facility);
 
     /**
      * 查詢會員最新的進場記錄（無論是否離場）

@@ -225,7 +225,7 @@
         <div class="scanner-info">
             <div class="info-item">
                 <span class="info-label">掃描器 ID</span>
-                <span class="info-value" id="scanner-id">gym_entry_001</span>
+                <span class="info-value" id="scanner-id">gym_entry_01</span>
             </div>
             <div class="info-item">
                 <span class="info-label">當前模式</span>
@@ -316,7 +316,7 @@
         const facilityName = currentFacility === 'GYM' ? '健身房' : '游泳池';
         const purposeName = currentPurpose === 'ENTRY' ? '入口' : '出口';
 
-        const scannerId = `${currentFacility.toLowerCase()}_${currentPurpose.toLowerCase()}_001`;
+        const scannerId = `${currentFacility.toLowerCase()}_${currentPurpose.toLowerCase()}_01`;
 
         document.getElementById('scanner-id').textContent = scannerId;
         document.getElementById('scanner-mode').textContent = `${facilityName}${purposeName}`;

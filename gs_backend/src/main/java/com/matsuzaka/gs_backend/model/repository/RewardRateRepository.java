@@ -13,8 +13,10 @@ public interface RewardRateRepository extends JpaRepository<RewardRate, Long> {
 
     /**
      * 查詢特定場域和類型的回饋比率
+     * 如果有多筆，返回第一筆
+     * TODO: 可能要新增欄位 active
      */
-    Optional<RewardRate> findByFacilityAndType(Facility facility, RewardRate.Type type);
+    Optional<RewardRate> findFirstByFacilityAndType(Facility facility, RewardRate.Type type);
 
     /**
      * 查詢特定場域的所有回饋比率

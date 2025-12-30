@@ -53,7 +53,9 @@ public class EntryLogServiceImpl implements EntryLogService {
         Facility facility = scanner.getFacility();
 
         // 4. 檢查是否有未完成的進場記錄（防止重複進場）
-        entryLogRepository.findUncompletedEntry(member.getId(), facility)
+        //entryLogRepository.findUncompletedEntry(member.getId(), facility)
+        entryLogRepository.findFirstByMemberIdAndFacilityAndExitTimeIsNullOrderByEntryTimeDesc(member.getId(), facility)
+
                 .ifPresent(log -> {
                     throw new BusinessException("您在此場域已有未完成的進場記錄，請先完成離場");
                 });
@@ -102,9 +104,9 @@ public class EntryLogServiceImpl implements EntryLogService {
         }
 
         Facility facility = scanner.getFacility();
-
+        //EntryLog entryLog = entryLogRepository.findUncompletedEntry(member.getId(), facility)
         // 4. 查詢未完成的進場記錄
-        EntryLog entryLog = entryLogRepository.findUncompletedEntry(member.getId(), facility)
+        EntryLog entryLog = entryLogRepository.findFirstByMemberIdAndFacilityAndExitTimeIsNullOrderByEntryTimeDesc(member.getId(), facility)
                 .orElseThrow(() -> new BusinessException("找不到對應的進場記錄"));
 
         // 5. 更新離場時間
@@ -119,7 +121,7 @@ public class EntryLogServiceImpl implements EntryLogService {
 
         // 7. 查詢時數回饋比率
         RewardRate rewardRate = rewardRateRepository
-                .findByFacilityAndType(facility, RewardRate.Type.TIME_BASED)
+                .findFirstByFacilityAndType(facility, RewardRate.Type.TIME_BASED)
                 .orElse(null);
 
         BigDecimal pointReward = BigDecimal.ZERO;
