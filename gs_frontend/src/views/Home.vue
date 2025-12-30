@@ -1,8 +1,8 @@
 <template>
   <div class="home">
     <div class="hero">
-      <h1>🏋️ 歡迎來到運動中心</h1>
-      <p>健身房 · 游泳池 · 健康生活從這裡開始</p>
+      <h1>歡迎來到51區運動中心</h1>
+      <p>提供設施：健身房 · 游泳池</p>
       <RouterLink to="/plans" class="btn btn-primary btn-large">
         立即購買票券
       </RouterLink>
@@ -11,15 +11,15 @@
     <div class="features">
       <div class="feature-card">
         <h3>🎫 多種方案</h3>
-        <p>月票、季票任您選擇</p>
+        <p>月票、季票、特殊檔期票</p>
       </div>
       <div class="feature-card">
         <h3>💰 點數回饋</h3>
-        <p>使用越多賺越多</p>
+        <p>運動賺取點數，提升國民運動意識</p>
       </div>
       <div class="feature-card">
         <h3>📱 QR Code 進場</h3>
-        <p>快速便捷的進出場</p>
+        <p>所有場域通用，便捷進出場</p>
       </div>
     </div>
   </div>

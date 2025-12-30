@@ -2,7 +2,7 @@
   <nav class="navbar">
     <div class="navbar-container">
       <RouterLink to="/" class="navbar-brand">
-        🏋️ 運動中心
+        51區運動中心
       </RouterLink>
 
       <div class="navbar-menu">
