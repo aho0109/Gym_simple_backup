@@ -8,20 +8,20 @@
           <div class="form-group">
             <label>Email</label>
             <input
-              v-model="form.email"
-              type="email"
-              placeholder="請輸入 Email"
-              required
+                v-model="form.email"
+                type="email"
+                placeholder="請輸入 Email"
+                required
             />
           </div>
 
           <div class="form-group">
             <label>密碼</label>
             <input
-              v-model="form.password"
-              type="password"
-              placeholder="請輸入密碼"
-              required
+                v-model="form.password"
+                type="password"
+                placeholder="請輸入密碼"
+                required
             />
           </div>
 
@@ -33,6 +33,16 @@
             {{ errorMessage }}
           </p>
         </form>
+
+        <div class="test-buttons">
+          <p class="test-label">快速測試：</p>
+          <button type="button" class="btn btn-test" @click="fillAdmin">
+            管理者
+          </button>
+          <button type="button" class="btn btn-test" @click="fillUser">
+            一般人
+          </button>
+        </div>
 
         <div class="login-footer">
           <p>還沒有帳號？<RouterLink to="/register">立即註冊</RouterLink></p>
@@ -84,6 +94,16 @@ const handleLogin = async () => {
     loading.value = false
   }
 }
+
+const fillAdmin = () => {
+  form.value.email = 'admin@example.com'
+  form.value.password = 'password123'
+}
+
+const fillUser = () => {
+  form.value.email = 'user@example.com'
+  form.value.password = 'password123'
+}
 </script>
 
 <style scoped>
@@ -129,6 +149,36 @@ const handleLogin = async () => {
   text-align: center;
   margin-top: 15px;
   font-size: 14px;
+}
+
+.test-buttons {
+  text-align: center;
+  padding: 20px 0;
+  border-top: 1px solid #eee;
+  border-bottom: 1px solid #eee;
+  margin-bottom: 20px;
+}
+
+.test-label {
+  color: #666;
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+
+.btn-test {
+  background: #6c757d;
+  color: white;
+  border: none;
+  padding: 8px 20px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  margin: 0 5px;
+  transition: background 0.3s;
+}
+
+.btn-test:hover {
+  background: #5a6268;
 }
 
 .login-footer {

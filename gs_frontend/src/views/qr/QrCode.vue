@@ -60,7 +60,7 @@
 <script setup>
 import { ref, computed, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
-import QrcodeVue from 'qrcode.vue3'
+import QrcodeVue from 'qrcode.vue'
 import { generateQr as generateQrApi } from '@/api/qr'
 
 const route = useRoute()

@@ -4,16 +4,16 @@
 
     <div class="filter-tabs">
       <button
-        :class="{ active: filter === 'ALL' }"
-        @click="filter = 'ALL'"
+          :class="{ active: filter === 'ALL' }"
+          @click="filter = 'ALL'"
       >全部方案</button>
       <button
-        :class="{ active: filter === 'GYM' }"
-        @click="filter = 'GYM'"
+          :class="{ active: filter === 'GYM' }"
+          @click="filter = 'GYM'"
       >🏋️ 健身房</button>
       <button
-        :class="{ active: filter === 'SWIM' }"
-        @click="filter = 'SWIM'"
+          :class="{ active: filter === 'SWIM' }"
+          @click="filter = 'SWIM'"
       >🏊 游泳池</button>
     </div>
 
@@ -58,13 +58,33 @@ const plans = ref([])
 const filter = ref('ALL')
 const loading = ref(true)
 
-const filteredPlans = computed(() => {
+const filteredPlans00 = computed(() => {
   if (filter.value === 'ALL') {
     return plans.value
   }
   return plans.value.filter(plan => {
-    return plan.facilityName.includes(filter.value === 'GYM' ? '健身房' : '游泳池')
+    return plan.facility.includes(filter.value === 'GYM' ? '健身房' : '游泳池')
   })
+})
+
+// 修改：安全檢查 facilityName，避免 includes 在 undefined 上拋錯
+const filteredPlans01 = computed(() => {
+  if (filter.value === 'ALL') {
+    console.log("測試")
+    console.log(plans.value)
+    console.log(filter.value)
+    return plans.value
+  }
+  const target = filter.value === 'GYM' ? 'GYM' : 'SWIM'
+  return plans.value.filter(plan => {
+    const name = plan && plan.facility != null ? String(plan.facility) : ''
+    return name.includes(target)
+  })
+})
+
+const filteredPlans = computed(() => {
+  if (filter.value === 'ALL') return plans.value
+  return plans.value.filter(plan => plan && plan.facility === filter.value)
 })
 
 const loadPlans = async () => {

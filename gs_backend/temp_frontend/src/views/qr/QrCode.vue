@@ -4,14 +4,14 @@
 
     <div class="facility-selector">
       <button
-        :class="{ active: selectedFacility === 'GYM' }"
-        @click="selectedFacility = 'GYM'"
+          :class="{ active: selectedFacility === 'GYM' }"
+          @click="selectedFacility = 'GYM'"
       >
         🏋️ 健身房
       </button>
       <button
-        :class="{ active: selectedFacility === 'SWIM' }"
-        @click="selectedFacility = 'SWIM'"
+          :class="{ active: selectedFacility === 'SWIM' }"
+          @click="selectedFacility = 'SWIM'"
       >
         🏊 游泳池
       </button>
@@ -26,12 +26,12 @@
         <div class="progress-ring">
           <svg width="120" height="120">
             <circle cx="60" cy="60" r="54"
-              :stroke-dasharray="circumference"
-              :stroke-dashoffset="progressOffset"
-              stroke-width="6"
-              fill="none"
-              :stroke="countdown <= 5 ? '#dc3545' : '#007bff'"
-              transform="rotate(-90 60 60)"
+                    :stroke-dasharray="circumference"
+                    :stroke-dashoffset="progressOffset"
+                    stroke-width="6"
+                    fill="none"
+                    :stroke="countdown <= 5 ? '#dc3545' : '#007bff'"
+                    transform="rotate(-90 60 60)"
             />
           </svg>
           <div class="countdown-text">
@@ -48,9 +48,9 @@
     </div>
 
     <button
-      @click="generateQr"
-      class="btn btn-primary btn-large"
-      :disabled="loading"
+        @click="generateQr"
+        class="btn btn-primary btn-large"
+        :disabled="loading"
     >
       {{ loading ? '產生中...' : (qrData ? '重新產生' : '產生 QR Code') }}
     </button>
@@ -60,7 +60,7 @@
 <script setup>
 import { ref, computed, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
-import QrcodeVue from 'qrcode.vue3'
+import QrcodeVue from 'qrcode.vue'
 import { generateQr as generateQrApi } from '@/api/qr'
 
 const route = useRoute()

@@ -6,34 +6,19 @@
   <component name="ChangeListManager">
     <list default="true" id="df2572af-398e-47de-979e-cdb23b01a89a" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/util/ApiResponse.java" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/java/com/matsuzaka/gs_backend/util/ApiResponse.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/resources/doc/OAuth社交登入實作總結.md" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/resources/doc/OAuth社交登入實作總結.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/resources/doc/中央點數平台OAuth整合文檔.md" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/resources/doc/中央點數平台OAuth整合文檔.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/resources/doc/前端文件/00-README.md" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/resources/doc/前端文件/00-README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/resources/doc/前端文件/02-認證機制.md" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/resources/doc/前端文件/02-認證機制.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/resources/doc/前端文件/03-統一回應格式.md" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/resources/doc/前端文件/03-統一回應格式.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/resources/doc/前端文件/04-會員功能API.md" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/resources/doc/前端文件/04-會員功能API.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/resources/doc/前端文件/05-OAuth社交登入API.md" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/resources/doc/前端文件/05-OAuth社交登入API.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/resources/doc/前端文件/06-票券方案API.md" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/resources/doc/前端文件/06-票券方案API.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/resources/doc/前端文件/07-訂單管理API.md" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/resources/doc/前端文件/07-訂單管理API.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/resources/doc/前端文件/13-前端整合範例.md" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/resources/doc/前端文件/13-前端整合範例.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/resources/doc/前端文件/14-常見問題FAQ.md" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/resources/doc/前端文件/14-常見問題FAQ.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/resources/doc/最終完成報告.md" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/resources/doc/最終完成報告.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/API_RESPONSE_FORMAT_FIX.md" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/API_RESPONSE_FORMAT_FIX.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/FRONTEND_FIXES.md" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/FRONTEND_FIXES.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/PROFILE_FIX_FINAL.md" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/PROFILE_FIX_FINAL.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/generate_pages.sh" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/generate_pages.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_backend/src/main/resources/db/playGround.sql" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/src/main/resources/db/playGround.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/api/auth.js" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/api/auth.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/stores/auth.js" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/stores/auth.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/utils/request.js" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/utils/request.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/admin/Plans.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/admin/Plans.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/auth/Login.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/auth/Login.vue" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/entry/EntryLogs.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/entry/EntryLogs.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/orders/MyOrders.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/orders/MyOrders.vue" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/plans/TicketPlans.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/plans/TicketPlans.vue" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/points/Points.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/points/Points.vue" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/profile/Profile.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/profile/Profile.vue" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/qr/QrCode.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/qr/QrCode.vue" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/tickets/MyTickets.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_backend/temp_frontend/src/views/tickets/MyTickets.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_frontend/src/main.js" beforeDir="false" afterPath="$PROJECT_DIR$/gs_frontend/src/main.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gs_frontend/src/views/admin/Plans.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_frontend/src/views/admin/Plans.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gs_frontend/src/views/qr/QrCode.vue" beforeDir="false" afterPath="$PROJECT_DIR$/gs_frontend/src/views/qr/QrCode.vue" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -112,7 +97,7 @@
       <option name="presentableId" value="Default" />
       <updated>1762075278378</updated>
       <workItem from="1762075279328" duration="1773000" />
-      <workItem from="1767058772892" duration="3026000" />
+      <workItem from="1767058772892" duration="4378000" />
     </task>
     <servers />
   </component>

@@ -58,6 +58,7 @@ const loadData = async () => {
       pointAccount.value = accountResponse.data.apiData
       console.log('點數帳戶載入成功:', pointAccount.value)
     } else {
+      console.error('點數帳戶載入失敗:', accountResponse)
       console.error('點數帳戶載入失敗:', accountResponse.data.message)
     }
 

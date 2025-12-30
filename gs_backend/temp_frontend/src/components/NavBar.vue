@@ -14,6 +14,7 @@
           <RouterLink to="/qr-code" class="nav-link">進場 QR</RouterLink>
           <RouterLink to="/points" class="nav-link">我的點數</RouterLink>
           <RouterLink to="/entry-logs" class="nav-link">使用記錄</RouterLink>
+          <RouterLink to="/profile" class="nav-link">個人資料</RouterLink>
 
           <template v-if="authStore.isAdmin">
             <RouterLink to="/admin/dashboard" class="nav-link admin-link">

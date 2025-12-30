@@ -45,7 +45,7 @@ const loadProfile = async () => {
     console.log('回應資料:', response.data)
 
     if (response.data.code === 200) {
-      user.value = response.data.apiData
+      user.value = response.data.apiData // TODO: 確認資料結構，為何套兩層
       console.log('✅ 個人資料載入成功:', user.value)
     } else {
       console.error('❌ 個人資料載入失敗:', response.data.message)
