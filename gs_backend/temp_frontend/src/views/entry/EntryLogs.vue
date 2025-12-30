@@ -23,16 +23,16 @@
     <div v-else class="log-list">
       <div v-for="log in filteredLogs" :key="log.id" class="log-card">
         <div class="log-header">
-          <span class="facility">{{ getFacilityIcon(log.facility) }} {{ log.facility }}</span>
-          <span :class="['status-badge', `status-${log.status.toLowerCase()}`]">
-            {{ log.status === 'COMPLETED' ? '已完成' : '進行中' }}
+          <span class="facility">{{ getFacilityIcon(log.facility) }} {{ getFacilityName(log.facility) }}</span>
+          <span :class="['status-badge', getStatusClass(log)]">
+            {{ getStatusText(log) }}
           </span>
         </div>
 
         <div class="log-body">
           <div class="info-row">
-            <span class="label">票券</span>
-            <span class="value">{{ log.ticketTitle }}</span>
+            <span class="label">會員</span>
+            <span class="value">{{ log.memberName || '-' }}</span>
           </div>
           <div class="info-row">
             <span class="label">進場時間</span>
@@ -42,12 +42,11 @@
             <span class="label">離場時間</span>
             <span class="value">{{ formatTime(log.exitTime) }}</span>
           </div>
-          <div class="info-row" v-if="log.durationMinutes">
+          <div class="info-row" v-if="log.minutes">
             <span class="label">使用時長</span>
-            <span class="value">{{ formatDuration(log.durationMinutes) }}</span>
-            <span class="value">{{ log.minutes }}</span>
+            <span class="value">{{ formatDuration(log.minutes) }}</span>
           </div>
-          <div class="info-row points" v-if="log.pointReward">
+          <div class="info-row points" v-if="log.pointReward && log.pointReward > 0">
             <span class="label">獲得點數</span>
             <span class="value">+{{ log.pointReward }} 點</span>
           </div>
@@ -88,6 +87,23 @@ const loadLogs = async () => {
 
 const getFacilityIcon = (facility) => {
   return facility === 'GYM' ? '🏋️' : '🏊'
+}
+
+const getFacilityName = (facility) => {
+  const facilityMap = {
+    'GYM': '健身房',
+    'SWIM': '游泳池'
+  }
+  return facilityMap[facility] || facility
+}
+
+const getStatusClass = (log) => {
+  // 有離場時間就是已完成，否則進行中
+  return log.exitTime ? 'status-completed' : 'status-active'
+}
+
+const getStatusText = (log) => {
+  return log.exitTime ? '已完成' : '進行中'
 }
 
 const formatTime = (time) => {
@@ -172,6 +188,11 @@ onMounted(() => {
 .status-completed {
   background: #d4edda;
   color: #155724;
+}
+
+.status-active {
+  background: #fff3cd;
+  color: #856404;
 }
 
 .status-in_progress {
