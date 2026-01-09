@@ -29,7 +29,7 @@
         <p class="description">{{ log.description }}</p>
         <div class="log-footer">
           <span class="time">{{ formatTime(log.createdTime) }}</span>
-          <span class="balance">餘額：{{ log.balanceAfter }} 點</span>
+          <span class="log-balance">結餘：{{ log.balanceAfter }} 點</span>
         </div>
       </div>
     </div>
@@ -84,11 +84,12 @@ const loadData = async () => {
 
 const getTypeLabel = (type) => {
   const labels = {
-    'REWARD_ENTRY': '🎁 進場回饋',
-    'REWARD_PURCHASE': '🎉 購票回饋',
-    'REDEEM': '💳 訂單折抵',
-    'REFUND': '↩️ 訂單退還',
-    'SYSTEM_ADJUSTMENT': '⚙️ 系統調整'
+    'REWARD_PURCHASE': '購票回饋',
+    'REWARD_ENTRY': '運動回饋',
+    'IMPORT': '匯入',
+    'EXPORT': '匯出',
+    'REDEEM': '訂單折抵',
+    'SYSTEM_ADJUSTMENT': '系統調整'
   }
   return labels[type] || type
 }
@@ -131,7 +132,7 @@ onMounted(() => {
 }
 
 .balance {
-  font-size: 24px;
+  font-size: 50px;
   font-weight: bold;
   margin: 10px 0;
 }
@@ -158,6 +159,12 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 10px;
+}
+
+log-balance {
+  font-size: 16px;
+  font-weight: bold;
+  margin: 10px 0;
 }
 
 .type {

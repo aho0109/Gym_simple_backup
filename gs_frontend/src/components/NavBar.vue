@@ -12,10 +12,9 @@
         <template v-if="authStore.isLoggedIn">
           <RouterLink to="/my-tickets" class="nav-link">我的票券</RouterLink>
           <RouterLink to="/my-orders" class="nav-link">訂單紀錄</RouterLink>
-          <RouterLink to="/qr-code" class="nav-link">進場 QR</RouterLink>
           <RouterLink to="/points" class="nav-link">我的點數</RouterLink>
           <RouterLink to="/entry-logs" class="nav-link">使用記錄</RouterLink>
-          <RouterLink to="/profile" class="nav-link">個人資料</RouterLink>
+          <RouterLink to="/qr-code" class="nav-link">進出場 QR</RouterLink>
 
           <template v-if="authStore.isAdmin">
             <RouterLink to="/admin/dashboard" class="nav-link admin-link">
@@ -24,7 +23,7 @@
           </template>
 
           <div class="nav-user">
-            <span class="user-name">{{ authStore.user?.name }}</span>
+            <RouterLink to="/profile" class="nav-link">{{ authStore.user?.name }}</RouterLink>
             <button @click="handleLogout" class="btn-logout">登出</button>
           </div>
         </template>

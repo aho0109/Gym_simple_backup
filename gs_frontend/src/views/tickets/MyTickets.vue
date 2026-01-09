@@ -38,15 +38,15 @@
           </div>
         </div>
 
-        <div class="ticket-footer" v-if="ticket.status === 'ACTIVE'">
-          <button @click="handlePause(ticket)" class="btn btn-secondary">暫停</button>
-          <RouterLink :to="{ name: 'QrCode', query: { facility: ticket.facility } }" class="btn btn-primary">
-            立即使用
-          </RouterLink>
-        </div>
-        <div class="ticket-footer" v-else-if="ticket.status === 'INACTIVE'">
-          <button @click="handleResume(ticket)" class="btn btn-primary">恢復</button>
-        </div>
+<!--        <div class="ticket-footer" v-if="ticket.status === 'ACTIVE'">-->
+<!--          <button @click="handlePause(ticket)" class="btn btn-secondary">暫停</button>-->
+<!--          <RouterLink :to="{ name: 'QrCode', query: { facility: ticket.facility } }" class="btn btn-primary">-->
+<!--            立即使用-->
+<!--          </RouterLink>-->
+<!--        </div>-->
+<!--        <div class="ticket-footer" v-else-if="ticket.status === 'INACTIVE'">-->
+<!--          <button @click="handleResume(ticket)" class="btn btn-primary">恢復</button>-->
+<!--        </div>-->
       </div>
     </div>
   </div>

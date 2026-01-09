@@ -1,21 +1,21 @@
 <template>
   <div class="qr-page">
-    <h1>進場 QR Code</h1>
+    <h1>進出場 QR Code</h1>
 
-    <div class="facility-selector">
-      <button
-        :class="{ active: selectedFacility === 'GYM' }"
-        @click="selectedFacility = 'GYM'"
-      >
-        🏋️ 健身房
-      </button>
-      <button
-        :class="{ active: selectedFacility === 'SWIM' }"
-        @click="selectedFacility = 'SWIM'"
-      >
-        🏊 游泳池
-      </button>
-    </div>
+<!--    <div class="facility-selector">-->
+<!--      <button-->
+<!--        :class="{ active: selectedFacility === 'GYM' }"-->
+<!--        @click="selectedFacility = 'GYM'"-->
+<!--      >-->
+<!--        🏋️ 健身房-->
+<!--      </button>-->
+<!--      <button-->
+<!--        :class="{ active: selectedFacility === 'SWIM' }"-->
+<!--        @click="selectedFacility = 'SWIM'"-->
+<!--      >-->
+<!--        🏊 游泳池-->
+<!--      </button>-->
+<!--    </div>-->
 
     <div v-if="qrData" class="qr-container">
       <div class="qr-code">
@@ -39,7 +39,7 @@
             <span class="label">秒</span>
           </div>
         </div>
-        <p class="hint">請立即出示給掃描器</p>
+        <p class="hint">請於期限內完成掃碼</p>
       </div>
     </div>
 

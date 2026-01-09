@@ -27,7 +27,7 @@
     <div v-else class="order-list">
       <div v-for="order in filteredOrders" :key="order.orderId" class="order-card">
         <div class="order-header">
-          <span class="order-no">訂單編號 #{{ order.orderId }}</span>
+          <span class="order-no">訂單編號 : {{ order.orderId }}</span>
           <span :class="['status-badge', `status-${order.status.toLowerCase()}`]">
             {{ getStatusLabel(order.status) }}
           </span>
